@@ -1383,6 +1383,15 @@ describe("open fence indented past the list item's content column (#525)", () =>
 		});
 	});
 
+	it("does not close a nested item's fence from outside the inner item", () => {
+		expect(
+			findTdslFenceAtCursor(
+				["- - item", "      ~~~tdsl", "    body", "  ~~~"],
+				2,
+			),
+		).toEqual({ status: "missing-close" });
+	});
+
 	it("still ends the block at a line outside the item", () => {
 		expect(
 			findTdslFenceAtCursor(["- item", "    ~~~tdsl", "  body", "text"], 2),

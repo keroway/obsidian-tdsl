@@ -210,7 +210,8 @@ function enclosingListColumn(
 		const line = depth > 0 ? stripQuotes(raw) : raw;
 		if (line.trim() === "") continue;
 		if (leadingColumns(line) < indent) {
-			const head = LIST_ITEM_HEAD_RE.exec(line);
+			// `- - item`: the innermost item's content column counts (#525).
+			const head = NESTED_LIST_HEAD_RE.exec(line);
 			if (head) return textColumns(head[0]);
 			// A bare marker (`-` alone): content starts one column after it.
 			return LIST_MARKER_RE.test(line) ? textColumns(line.trimEnd()) + 1 : 0;
