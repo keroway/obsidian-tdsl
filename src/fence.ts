@@ -222,12 +222,11 @@ function parseOpenFence(lines: readonly string[], index: number): Fence | null {
 	const line = lines[index] ?? "";
 	const open = parseFence(line);
 	if (!open) return null;
-	if (
-		quoteDepth(line) === 0 &&
-		leadingColumns(line) >= 4 &&
-		!inListItem(lines, index, leadingColumns(line))
-	) {
-		return null;
+	if (quoteDepth(line) === 0 && leadingColumns(line) >= 4) {
+		// Inside a list item the indent is counted from the item's content
+		// column: 4+ columns beyond it is an indented code block (#519).
+		const column = enclosingListColumn(lines, index, leadingColumns(line));
+		if (column === 0 || leadingColumns(line) - column >= 4) return null;
 	}
 	// Inside a blockquote, the container is removed first: the text after the
 	// `>` markers (and one optional space) indented 4+ columns outside a quoted

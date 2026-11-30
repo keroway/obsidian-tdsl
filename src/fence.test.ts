@@ -645,6 +645,46 @@ describe("indented code block is not a fence (#338)", () => {
 	});
 });
 
+describe("indented code block inside a list item is not a fence (#519)", () => {
+	it("ignores a fence indented 4+ columns beyond the item content", () => {
+		const lines = [
+			"- item",
+			"",
+			"      ~~~tdsl",
+			"      timeline {}",
+			"      ~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 3)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it("still detects a fence indented under the item content", () => {
+		const lines = ["- item", "", "    ~~~tdsl", "    timeline {}", "    ~~~"];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+	});
+
+	it("counts from the content column of an ordered item", () => {
+		const lines = [
+			"1. item",
+			"",
+			"       ~~~tdsl",
+			"       timeline {}",
+			"       ~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		const ok = [
+			"1. item",
+			"",
+			"      ~~~tdsl",
+			"      timeline {}",
+			"      ~~~",
+		];
+		expect(listTdslFenceRanges(ok)).toHaveLength(1);
+	});
+});
+
 describe("indented code block inside a blockquote is not a fence (#489)", () => {
 	it("ignores a quoted fence indented 4+ columns after the quote marker", () => {
 		const lines = [
