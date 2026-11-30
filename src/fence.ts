@@ -153,6 +153,8 @@ function quoteDepth(line: string): number {
 
 const LIST_MARKER_RE = /^[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
 const LIST_ITEM_HEAD_RE = /^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+/;
+/** Like `LIST_ITEM_HEAD_RE`, but spans every marker on the line (`- - `, #523). */
+const NESTED_LIST_HEAD_RE = /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+/;
 
 /** Removes leading blockquote markers (and one optional space after each). */
 function stripQuotes(line: string): string {
@@ -309,7 +311,8 @@ function findClose(
 	if (depth > 0) {
 		quotedListIndent = open.listMarker
 			? textColumns(
-					LIST_ITEM_HEAD_RE.exec(stripQuotes(lines[openLine] ?? ""))?.[0] ?? "",
+					NESTED_LIST_HEAD_RE.exec(stripQuotes(lines[openLine] ?? ""))?.[0] ??
+						"",
 				)
 			: quotedContinuationIndent(lines, openLine, depth);
 	}

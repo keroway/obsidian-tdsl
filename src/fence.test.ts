@@ -1348,6 +1348,18 @@ describe("nested list markers on the open line (#523)", () => {
 		).toEqual([{ openLine: 0, closeLine: 2, prefix: "     " }]);
 	});
 
+	it("leaves a quoted nested item at its full continuation width", () => {
+		const lines = [
+			"> - - ~~~js",
+			">     ignored",
+			">   outside",
+			">   ~~~tdsl",
+			">   timeline {}",
+			">   ~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+	});
+
 	it("ends the fence where the item ends", () => {
 		expect(
 			findTdslFenceAtCursor(["- - ~~~tdsl", "    timeline {}", "text"], 1),
