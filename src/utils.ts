@@ -197,6 +197,57 @@ export function parseRenderDirectives(source: string): RenderDirectives {
 	return out;
 }
 
+const KNOWN_DIRECTIVE_KEYS = new Set([
+	"scale",
+	"grid",
+	"theme",
+	"orientation",
+	"layout_style",
+	"events",
+	"table",
+	"legend",
+	"lane_height",
+]);
+
+/**
+ * Finds `//!` directive lines that `parseRenderDirectives` ignores (unknown key
+ * or invalid value) and returns them as warning diagnostics (1-based `line`),
+ * so a typo such as `//! theme: darkk` is surfaced instead of silently
+ * falling back to the default look (#517). Pure: rendering is unaffected.
+ */
+export function collectIgnoredDirectives(source: string): Diagnostic[] {
+	const out: Diagnostic[] = [];
+	const scanned = stripBlockComments(source, true);
+	const re = /^[ \t]*\/\/![ \t]*([a-z_-]+)[ \t]*:[ \t]*(.*?)[ \t]*$/gim;
+	let m: RegExpExecArray | null;
+	// biome-ignore lint/suspicious/noAssignInExpressions: idiomatic RegExp.exec loop
+	while ((m = re.exec(scanned)) !== null) {
+		const key = m[1].toLowerCase();
+		const raw = m[2].trim();
+		const line = scanned.slice(0, m.index).split("\n").length;
+		const col = m[0].indexOf("//!") + 1;
+		let message: string | null = null;
+		if (!KNOWN_DIRECTIVE_KEYS.has(key)) {
+			message = `Unknown directive \`${key}\` was ignored.`;
+		} else if (raw === "") {
+			message = `Directive \`${key}\` has no value and was ignored.`;
+		} else if (key === "lane_height") {
+			const n = Number(raw);
+			if (!Number.isFinite(n) || n < 0) {
+				message = `Invalid value \`${raw}\` for \`lane_height\` was ignored (expected a positive integer).`;
+			} else if (!Number.isInteger(n)) {
+				message = `\`lane_height: ${raw}\` is not an integer and was rounded down to ${Math.floor(n)}.`;
+			}
+		} else if (
+			Object.keys(parseRenderDirectives(`//! ${key}: ${raw}`)).length === 0
+		) {
+			message = `Invalid value \`${raw}\` for \`${key}\` was ignored.`;
+		}
+		if (message) out.push({ severity: "warning", message, line, col });
+	}
+	return out;
+}
+
 /**
  * Plugin-level defaults, configured in the settings tab and persisted via
  * `Plugin.loadData()` / `saveData()`. Per-block `//!` directives always win

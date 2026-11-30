@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+	collectIgnoredDirectives,
 	commitScaleInput,
 	DEFAULT_SETTINGS,
 	debounce,
@@ -251,6 +252,41 @@ describe("resolveRenderOptions", () => {
 // ----------------------------------------------------------------------------
 // parseRenderDirectives
 // ----------------------------------------------------------------------------
+
+describe("collectIgnoredDirectives (#517)", () => {
+	it("returns nothing for valid directives", () => {
+		expect(
+			collectIgnoredDirectives(
+				"//! scale: fit\n//! grid: decade\n//! theme: dark\n//! events: on\n//! lane_height: 40",
+			),
+		).toEqual([]);
+	});
+
+	it("flags unknown keys and invalid values with 1-based lines", () => {
+		const d = collectIgnoredDirectives(
+			"//! scle: 3\ntimeline {}\n//! theme: darkk\n//! grid: decade\n//! scale: -1",
+		);
+		expect(d.map((x) => x.line)).toEqual([1, 3, 5]);
+		expect(d[0].message).toContain("Unknown directive `scle`");
+		expect(d[1].message).toContain("`darkk`");
+		expect(d.every((x) => x.severity === "warning")).toBe(true);
+	});
+
+	it("flags hyphenated keys and empty values", () => {
+		const d = collectIgnoredDirectives("//! layout-style: gantt\n//! theme:");
+		expect(d.map((x) => x.line)).toEqual([1, 2]);
+		expect(d[0].message).toContain("Unknown directive `layout-style`");
+		expect(d[1].message).toContain("no value");
+	});
+
+	it("flags fractional lane_height and ignores directives in block comments", () => {
+		const d = collectIgnoredDirectives(
+			"/*\n//! theme: darkk\n*/\n//! lane_height: 0.5",
+		);
+		expect(d).toHaveLength(1);
+		expect(d[0].line).toBe(4);
+	});
+});
 
 describe("parseRenderDirectives", () => {
 	it("returns an empty object when there are no directives", () => {

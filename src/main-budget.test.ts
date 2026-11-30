@@ -98,7 +98,10 @@ import mainSource from "./main.ts?raw";
 // Raised by 11 (issue #481): copyStandaloneHtml() now surfaces the embed
 // helpers' silent fallbacks via createFallbackCollector() (standalone-html.ts),
 // logError() and a Notice; renderStandaloneHtml() forwards the callback.
-const MAIN_TS_LINE_BUDGET = 1335;
+// Raised by 5 (issue #517): ignored `//!` directives are shown as warnings;
+// the detection lives in utils.ts (collectIgnoredDirectives), main.ts only
+// adds the import and merges them into the warning loop.
+const MAIN_TS_LINE_BUDGET = 1340;
 
 describe("src/main.ts size budget", () => {
 	const lineCount = mainSource.split("\n").length - 1;

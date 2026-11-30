@@ -64,6 +64,7 @@ import {
 } from "./templates";
 import { createTooltipVisibility } from "./tooltip-visibility";
 import {
+	collectIgnoredDirectives,
 	commitScaleInput,
 	DEFAULT_SETTINGS,
 	type DiagnosticParts,
@@ -212,7 +213,11 @@ class TdslPreview extends MarkdownRenderChild {
 			}
 
 			// Diagnostics are cached with SVG so a hit has the same non-error UI.
-			for (const d of filterWarnings(cached.diagnostics)) {
+			// Ignored `//!` directives derive from the source (cache key): recompute (#517).
+			for (const d of [
+				...collectIgnoredDirectives(this.source),
+				...filterWarnings(cached.diagnostics),
+			]) {
 				this.showNotice(wrapper, "warning", d);
 			}
 			for (const d of filterInfos(cached.diagnostics)) {
