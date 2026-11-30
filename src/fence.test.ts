@@ -665,6 +665,26 @@ describe("indented code block inside a list item is not a fence (#519)", () => {
 		expect(listTdslFenceRanges(lines)).toHaveLength(1);
 	});
 
+	it("treats a bare marker item's content column as marker width + 1", () => {
+		const ok = ["-", "", "    ~~~tdsl", "    timeline {}", "    ~~~"];
+		expect(listTdslFenceRanges(ok)).toHaveLength(1);
+		const code = ["-", "", "      ~~~tdsl", "      timeline {}", "      ~~~"];
+		expect(listTdslFenceRanges(code)).toEqual([]);
+	});
+
+	it("does not hide a fence after an <!-- in list indented code", () => {
+		const lines = [
+			"- item",
+			"",
+			"      <!-- literal",
+			"",
+			"    ~~~tdsl",
+			"    timeline {}",
+			"    ~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+	});
+
 	it("counts from the content column of an ordered item", () => {
 		const lines = [
 			"1. item",
