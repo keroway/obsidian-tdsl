@@ -184,10 +184,24 @@ function enclosingListColumn(
 		if (line.trim() === "") continue;
 		if (leadingColumns(line) < indent) {
 			const head = LIST_ITEM_HEAD_RE.exec(line);
-			return head ? textColumns(head[0]) : 0;
+			if (head) return textColumns(head[0]);
+			// A bare marker (`-` alone): content starts one column after it.
+			return LIST_MARKER_RE.test(line) ? textColumns(line.trimEnd()) + 1 : 0;
 		}
 	}
 	return 0;
+}
+
+/** Whether the unquoted line at `index` is an indented code block line (4+ columns past its container). */
+function isUnquotedIndentedCode(
+	lines: readonly string[],
+	index: number,
+): boolean {
+	const indent = leadingColumns(lines[index] ?? "");
+	if (indent < 4) return false;
+	// Inside a list item the indent is counted from the item's content column (#519).
+	const column = enclosingListColumn(lines, index, indent);
+	return column === 0 || indent - column >= 4;
 }
 
 /**
@@ -222,11 +236,7 @@ function parseOpenFence(lines: readonly string[], index: number): Fence | null {
 	const line = lines[index] ?? "";
 	const open = parseFence(line);
 	if (!open) return null;
-	if (
-		quoteDepth(line) === 0 &&
-		leadingColumns(line) >= 4 &&
-		!inListItem(lines, index, leadingColumns(line))
-	) {
+	if (quoteDepth(line) === 0 && isUnquotedIndentedCode(lines, index)) {
 		return null;
 	}
 	// Inside a blockquote, the container is removed first: the text after the
@@ -690,8 +700,7 @@ function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
 			const indentedCode: boolean =
 				(prevBlank || prevCode) &&
 				(depth === 0
-					? leadingColumns(line) >= 4 &&
-						!inListItem(lines, i, leadingColumns(line))
+					? isUnquotedIndentedCode(lines, i)
 					: leadingColumns(stripQuotes(line)) >= 4 &&
 						quotedContinuationIndent(lines, i, depth) === 0);
 			prevBlank = false;
