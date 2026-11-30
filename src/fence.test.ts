@@ -1366,3 +1366,26 @@ describe("nested list markers on the open line (#523)", () => {
 		).toEqual({ status: "missing-close" });
 	});
 });
+
+describe("open fence indented past the list item's content column (#525)", () => {
+	const lines = ["- item", "    ~~~tdsl", "  body", "  ~~~"];
+
+	it("lists the block when body and close sit at the content column", () => {
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 1, closeLine: 3, prefix: "    " },
+		]);
+	});
+
+	it("finds the block from a body line", () => {
+		expect(findTdslFenceAtCursor(lines, 2)).toEqual({
+			status: "found",
+			range: { openLine: 1, closeLine: 3, prefix: "    " },
+		});
+	});
+
+	it("still ends the block at a line outside the item", () => {
+		expect(
+			findTdslFenceAtCursor(["- item", "    ~~~tdsl", "  body", "text"], 2),
+		).toEqual({ status: "missing-close" });
+	});
+});
