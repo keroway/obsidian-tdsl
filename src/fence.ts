@@ -30,13 +30,16 @@ export type TdslFenceResult =
 // (`- ~~~tdsl`); the fence then starts the item's content. Only the open line
 // carries the marker — body and close lines are indented under it.
 //
+// Nested markers may share the open line (`- - ~~~tdsl`, #523); the
+// continuation indent is the width of all of them.
+//
 // A blockquote may follow the list marker (`- > ~~~tdsl`): the item then
 // starts with a quote that holds the fence (#520).
 //
 // Capture groups: 1 = nesting prefix, 2 = list marker (optional), 3 = quote
 // markers after the list marker (optional), 4 = fence marker, 5 = info string.
 const FENCE_RE =
-	/^([ \t]*(?:>[ \t]*)*)((?:[-*+]|\d{1,9}[.)])[ \t]+)?((?:>[ \t]*)*)(`{3,}|~{3,})[ \t]*(.*)$/;
+	/^([ \t]*(?:>[ \t]*)*)((?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+)?((?:>[ \t]*)*)(`{3,}|~{3,})[ \t]*(.*)$/;
 
 interface Fence {
 	/**
@@ -150,6 +153,8 @@ function quoteDepth(line: string): number {
 
 const LIST_MARKER_RE = /^[ \t]*(?:[-*+]|\d{1,9}[.)])(?:[ \t]|$)/;
 const LIST_ITEM_HEAD_RE = /^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+/;
+/** Like `LIST_ITEM_HEAD_RE`, but spans every marker on the line (`- - `, #523). */
+const NESTED_LIST_HEAD_RE = /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+/;
 
 /** Removes leading blockquote markers (and one optional space after each). */
 function stripQuotes(line: string): string {
@@ -306,7 +311,8 @@ function findClose(
 	if (depth > 0) {
 		quotedListIndent = open.listMarker
 			? textColumns(
-					LIST_ITEM_HEAD_RE.exec(stripQuotes(lines[openLine] ?? ""))?.[0] ?? "",
+					NESTED_LIST_HEAD_RE.exec(stripQuotes(lines[openLine] ?? ""))?.[0] ??
+						"",
 				)
 			: quotedContinuationIndent(lines, openLine, depth);
 	}
