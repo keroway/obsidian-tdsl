@@ -51,7 +51,9 @@ describe("classify-changes.sh", () => {
 		[["tsconfig.json"], ["lint", "typecheck"]],
 		[["biome.json"], ["lint"]],
 		[["version-bump.mjs"], ["lint"]],
-		[["manifest.json"], ["lint"]],
+		// #514: src/version-consistency.test.ts が両ファイルを直接読むので test も必要
+		[["manifest.json"], ["test", "lint"]],
+		[["versions.json"], ["test", "lint"]],
 		// #401: src/export-styles.test.ts が styles.css を直接読むので test も必要
 		[["styles.css"], ["test", "lint"]],
 		[["README.md"], ["typos"]],

@@ -53,7 +53,12 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 		lint=true
 		typecheck=true
 		;;
-	biome.json | version-bump.mjs | manifest.json | versions.json)
+	biome.json | version-bump.mjs)
+		lint=true
+		;;
+	# src/version-consistency.test.ts が両ファイルを直接読んで版の整合を検査する（#514）。
+	manifest.json | versions.json)
+		test=true
 		lint=true
 		;;
 	# src/export-styles.test.ts が styles.css を直接読んで配色の整合性を検査する（#401）。
