@@ -193,6 +193,8 @@ lane "Main" as main {}
 span main 10..50 "An era" {};
 ```
 
+Unknown keys and invalid values are ignored (the default is used), and a warning is shown under the diagram.
+
 | Directive | Values | Effect |
 |---|---|---|
 | `scale` | positive number, or `fit` | pixels per year. Higher = wider / more readable. `fit` shrinks the timeline to the note width (no horizontal scroll). Omit for auto. |
