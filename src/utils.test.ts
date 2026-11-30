@@ -272,6 +272,13 @@ describe("collectIgnoredDirectives (#517)", () => {
 		expect(d.every((x) => x.severity === "warning")).toBe(true);
 	});
 
+	it("flags hyphenated keys and empty values", () => {
+		const d = collectIgnoredDirectives("//! layout-style: gantt\n//! theme:");
+		expect(d.map((x) => x.line)).toEqual([1, 2]);
+		expect(d[0].message).toContain("Unknown directive `layout-style`");
+		expect(d[1].message).toContain("no value");
+	});
+
 	it("flags fractional lane_height and ignores directives in block comments", () => {
 		const d = collectIgnoredDirectives(
 			"/*\n//! theme: darkk\n*/\n//! lane_height: 0.5",

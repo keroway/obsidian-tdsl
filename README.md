@@ -193,7 +193,7 @@ lane "Main" as main {}
 span main 10..50 "An era" {};
 ```
 
-Unknown keys and invalid values are ignored (the default is used), and a warning is shown under the diagram.
+Unknown keys and invalid values are ignored (the default is used), and a warning is shown under the diagram. A fractional `lane_height` is rounded down to an integer (e.g. `40.5` renders as `40`), also with a warning.
 
 | Directive | Values | Effect |
 |---|---|---|
