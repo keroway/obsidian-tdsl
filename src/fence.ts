@@ -30,10 +30,13 @@ export type TdslFenceResult =
 // (`- ~~~tdsl`); the fence then starts the item's content. Only the open line
 // carries the marker — body and close lines are indented under it.
 //
-// Capture groups: 1 = nesting prefix, 2 = list marker (optional), 3 = fence
-// marker, 4 = info string.
+// A blockquote may follow the list marker (`- > ~~~tdsl`): the item then
+// starts with a quote that holds the fence (#520).
+//
+// Capture groups: 1 = nesting prefix, 2 = list marker (optional), 3 = quote
+// markers after the list marker (optional), 4 = fence marker, 5 = info string.
 const FENCE_RE =
-	/^([ \t]*(?:>[ \t]*)*)((?:[-*+]|\d{1,9}[.)])[ \t]+)?(`{3,}|~{3,})[ \t]*(.*)$/;
+	/^([ \t]*(?:>[ \t]*)*)((?:[-*+]|\d{1,9}[.)])[ \t]+)?((?:>[ \t]*)*)(`{3,}|~{3,})[ \t]*(.*)$/;
 
 interface Fence {
 	/**
@@ -43,6 +46,8 @@ interface Fence {
 	prefix: string;
 	/** The open line starts with a list item marker. */
 	listMarker: boolean;
+	/** A blockquote follows the list marker (`- > ~~~`); the quote holds the fence. */
+	quoteAfterList: boolean;
 	/** "`" or "~" — open and close must use the same character. */
 	char: string;
 	/** Number of marker characters; a close fence needs at least as many. */
@@ -69,8 +74,12 @@ function parseFence(line: string): Fence | null {
 	const m = FENCE_RE.exec(line);
 	if (!m) return null;
 	const listMarker = m[2] ?? "";
-	const marker = m[3] ?? "";
-	const info = (m[4] ?? "").trim();
+	const afterQuotes = m[3] ?? "";
+	// Quotes after a list marker only make sense when a marker is present
+	// (without one they already belong to group 1).
+	if (afterQuotes !== "" && listMarker === "") return null;
+	const marker = m[4] ?? "";
+	const info = (m[5] ?? "").trim();
 	// CommonMark: the info string of a backtick fence may not contain a
 	// backtick (that would make it inline code, not a fence).
 	if (marker.startsWith("`") && info.includes("`")) return null;
@@ -79,8 +88,10 @@ function parseFence(line: string): Fence | null {
 			(m[1] ?? "") +
 			" ".repeat(
 				textColumns((m[1] ?? "") + listMarker) - textColumns(m[1] ?? ""),
-			),
+			) +
+			afterQuotes,
 		listMarker: listMarker !== "",
+		quoteAfterList: afterQuotes !== "",
 		char: marker[0] ?? "",
 		length: marker.length,
 		info,
@@ -275,11 +286,16 @@ function findClose(
 	// A top-level paragraph may also be indented 2-3 columns, so this only
 	// applies when a list item actually encloses the fence.
 	const fenceIndent = splitPrefix(open.prefix).indent;
+	// `- > ~~~js`: the fence sits in a quote opened on the item line. The first
+	// line with fewer `>` markers than the fence's prefix leaves the quote (#520).
+	const prefixQuotes = splitPrefix(open.prefix).quotes.length;
 	const inList =
 		depth === 0 &&
+		!open.quoteAfterList &&
 		(open.listMarker || inListItem(lines, openLine, fenceIndent));
 	const listIndent = inList ? fenceIndent : 0;
-	const topLevel = depth === 0 && !inList && fenceIndent <= 3;
+	const topLevel =
+		depth === 0 && !inList && !open.quoteAfterList && fenceIndent <= 3;
 	// A quoted fence opened on a list item line (`> - ~~~js`) is bounded by the
 	// item as well: measured on the text after the `>` markers, the first
 	// non-blank line indented less than the item's content column leaves it.
@@ -297,6 +313,9 @@ function findClose(
 	for (let j = openLine + 1; j < lines.length; j++) {
 		const line = lines[j] ?? "";
 		if (depth > 0 && quoteDepth(line) < depth) {
+			return { closeLine: -1, end: j };
+		}
+		if (open.quoteAfterList && quoteDepth(line) < prefixQuotes) {
 			return { closeLine: -1, end: j };
 		}
 		if (

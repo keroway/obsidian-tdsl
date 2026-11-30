@@ -1295,3 +1295,32 @@ describe("fence inside YAML frontmatter is not a code block (#472)", () => {
 		expect(listTdslFenceRanges(lines)).toHaveLength(1);
 	});
 });
+
+describe("quote opened on a list item line (#520)", () => {
+	const lines = ["- > ~~~tdsl", "  > timeline {}", "  > ~~~"];
+	const range = { openLine: 0, closeLine: 2, prefix: "  > " };
+
+	it("lists and locates the fence", () => {
+		expect(listTdslFenceRanges(lines)).toEqual([range]);
+		expect(findTdslFenceAtCursor(lines, 1)).toEqual({
+			status: "found",
+			range,
+		});
+	});
+
+	it("supports ordered markers and backtick fences", () => {
+		expect(
+			listTdslFenceRanges(["1. > ```tdsl", "   > timeline {}", "   > ```"]),
+		).toEqual([{ openLine: 0, closeLine: 2, prefix: "   > " }]);
+	});
+
+	it("ends the fence where the quote ends", () => {
+		expect(
+			findTdslFenceAtCursor(["- > ~~~tdsl", "  > timeline {}", "text"], 1),
+		).toEqual({ status: "missing-close" });
+	});
+
+	it("ignores other languages", () => {
+		expect(listTdslFenceRanges(["- > ~~~js", "  > x", "  > ~~~"])).toEqual([]);
+	});
+});
