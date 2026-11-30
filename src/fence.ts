@@ -30,13 +30,16 @@ export type TdslFenceResult =
 // (`- ~~~tdsl`); the fence then starts the item's content. Only the open line
 // carries the marker — body and close lines are indented under it.
 //
+// Nested markers may share the open line (`- - ~~~tdsl`, #523); the
+// continuation indent is the width of all of them.
+//
 // A blockquote may follow the list marker (`- > ~~~tdsl`): the item then
 // starts with a quote that holds the fence (#520).
 //
 // Capture groups: 1 = nesting prefix, 2 = list marker (optional), 3 = quote
 // markers after the list marker (optional), 4 = fence marker, 5 = info string.
 const FENCE_RE =
-	/^([ \t]*(?:>[ \t]*)*)((?:[-*+]|\d{1,9}[.)])[ \t]+)?((?:>[ \t]*)*)(`{3,}|~{3,})[ \t]*(.*)$/;
+	/^([ \t]*(?:>[ \t]*)*)((?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+)?((?:>[ \t]*)*)(`{3,}|~{3,})[ \t]*(.*)$/;
 
 interface Fence {
 	/**

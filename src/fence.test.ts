@@ -1324,3 +1324,33 @@ describe("quote opened on a list item line (#520)", () => {
 		expect(listTdslFenceRanges(["- > ~~~js", "  > x", "  > ~~~"])).toEqual([]);
 	});
 });
+
+describe("nested list markers on the open line (#523)", () => {
+	const same = ["- - ~~~tdsl", "    timeline {}", "    ~~~"];
+	const split = ["- outer", "  - ~~~tdsl", "    timeline {}", "    ~~~"];
+
+	it("detects a fence opened after two markers on one line", () => {
+		const range = { openLine: 0, closeLine: 2, prefix: "    " };
+		expect(listTdslFenceRanges(same)).toEqual([range]);
+		expect(findTdslFenceAtCursor(same, 1)).toEqual({ status: "found", range });
+	});
+
+	it("matches the split-line form", () => {
+		expect(listTdslFenceRanges(split)).toEqual([
+			{ openLine: 1, closeLine: 3, prefix: "    " },
+		]);
+		expect(findTdslFenceAtCursor(split, 2).status).toBe("found");
+	});
+
+	it("supports mixed ordered markers", () => {
+		expect(
+			listTdslFenceRanges(["1. - ```tdsl", "     timeline {}", "     ```"]),
+		).toEqual([{ openLine: 0, closeLine: 2, prefix: "     " }]);
+	});
+
+	it("ends the fence where the item ends", () => {
+		expect(
+			findTdslFenceAtCursor(["- - ~~~tdsl", "    timeline {}", "text"], 1),
+		).toEqual({ status: "missing-close" });
+	});
+});
