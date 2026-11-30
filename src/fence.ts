@@ -117,6 +117,7 @@ function samePrefixContainer(
 	open: Fence,
 	candidate: Fence,
 	topLevel: boolean,
+	listIndent = 0,
 ): boolean {
 	if (candidate.prefix === open.prefix) return true;
 	const o = splitPrefix(open.prefix);
@@ -127,7 +128,12 @@ function samePrefixContainer(
 	// column from 0 up, but its absolute indent is capped at 3 (#362).
 	if (topLevel) return c.indent <= 3;
 	const slack = o.quotes === "" ? (o.indent <= 3 ? o.indent : 0) : 1;
-	return c.indent >= o.indent - slack && c.indent <= o.indent + 3;
+	// In a list item the close may sit down to the item's content column.
+	const lower =
+		o.quotes === "" && listIndent >= 2
+			? Math.min(o.indent - slack, listIndent)
+			: o.indent - slack;
+	return c.indent >= lower && c.indent <= o.indent + 3;
 }
 
 /**
@@ -135,11 +141,16 @@ function samePrefixContainer(
  * list marker (`- ~~~`) starts a new list item, so it is body text, never a
  * close fence.
  */
-function closes(open: Fence, candidate: Fence, topLevel: boolean): boolean {
+function closes(
+	open: Fence,
+	candidate: Fence,
+	topLevel: boolean,
+	listIndent: number,
+): boolean {
 	return (
 		!candidate.listMarker &&
 		candidate.info === "" &&
-		samePrefixContainer(open, candidate, topLevel) &&
+		samePrefixContainer(open, candidate, topLevel, listIndent) &&
 		candidate.char === open.char &&
 		candidate.length >= open.length
 	);
@@ -199,7 +210,8 @@ function enclosingListColumn(
 		const line = depth > 0 ? stripQuotes(raw) : raw;
 		if (line.trim() === "") continue;
 		if (leadingColumns(line) < indent) {
-			const head = LIST_ITEM_HEAD_RE.exec(line);
+			// `- - item`: the innermost item's content column counts (#525).
+			const head = NESTED_LIST_HEAD_RE.exec(line);
 			if (head) return textColumns(head[0]);
 			// A bare marker (`-` alone): content starts one column after it.
 			return LIST_MARKER_RE.test(line) ? textColumns(line.trimEnd()) + 1 : 0;
@@ -298,7 +310,18 @@ function findClose(
 		depth === 0 &&
 		!open.quoteAfterList &&
 		(open.listMarker || inListItem(lines, openLine, fenceIndent));
-	const listIndent = inList ? fenceIndent : 0;
+	// A fence with no marker of its own may be indented past the item's content
+	// column (`- item` / `    ~~~tdsl` / `  body`, #525); the item bounds the
+	// block at its content column, not at the fence's extra indent.
+	const itemColumn =
+		inList && !open.listMarker
+			? enclosingListColumn(lines, openLine, fenceIndent)
+			: 0;
+	const listIndent = inList
+		? itemColumn >= 2
+			? Math.min(itemColumn, fenceIndent)
+			: fenceIndent
+		: 0;
 	const topLevel =
 		depth === 0 && !inList && !open.quoteAfterList && fenceIndent <= 3;
 	// A quoted fence opened on a list item line (`> - ~~~js`) is bounded by the
@@ -342,7 +365,7 @@ function findClose(
 			return { closeLine: -1, end: j };
 		}
 		const candidate = parseFence(line);
-		if (candidate && closes(open, candidate, topLevel)) {
+		if (candidate && closes(open, candidate, topLevel, listIndent)) {
 			return { closeLine: j, end: j + 1 };
 		}
 	}
