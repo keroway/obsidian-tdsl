@@ -19,5 +19,28 @@ export function hasNonFiniteRootSize(svg: string): boolean {
 	return false;
 }
 
-export const NON_FINITE_SIZE_MESSAGE =
-	"Rendered SVG has a non-finite size. The scale value is too large for this timeline; use a smaller scale.";
+export function nonFiniteSizeError(r: {
+	scale: number;
+	laneHeight: number;
+}): Error {
+	return new Error(nonFiniteSizeMessage(r.scale, r.laneHeight));
+}
+
+/**
+ * Names only the adjustable inputs that were actually set (#549): with
+ * `scale` auto (0) the overflow comes from `lane_height`, so telling the user
+ * to lower the scale would be misleading.
+ */
+export function nonFiniteSizeMessage(
+	scale: number,
+	laneHeight: number,
+): string {
+	const base = "Rendered SVG has a non-finite size.";
+	if (scale > 0 && laneHeight > 0) {
+		return `${base} The scale and lane_height values are too large for this timeline; use smaller values.`;
+	}
+	if (laneHeight > 0) {
+		return `${base} The lane_height value is too large for this timeline; use a smaller lane_height.`;
+	}
+	return `${base} The scale value is too large for this timeline; use a smaller scale.`;
+}
