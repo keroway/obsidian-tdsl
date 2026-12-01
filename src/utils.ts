@@ -527,12 +527,16 @@ function normalizeTitle(raw: string): string | null {
  * before `event` in the alternation so it is consumed whole and not
  * double-counted as a plain `event`.
  *
- * This is deliberately a rough count, not a parse: false positives from a
- * keyword appearing in a comment or string are acceptable, since the guard
- * only needs to be right at the "very large diagram" order of magnitude.
+ * This is deliberately a rough count, not a parse. Strings, block comments and
+ * line comments are blanked first so a keyword inside them is not counted
+ * (#540); a keyword used as a bare identifier can still over-count, which is
+ * acceptable at the "very large diagram" order of magnitude.
  */
 export function estimateItemCount(source: string): number {
-	const matches = source.match(/\b(?:event_range|event|span)\b/g);
+	const blanked = stripBlockComments(source, true).replace(/\/\/[^\n]*/g, (s) =>
+		" ".repeat(s.length),
+	);
+	const matches = blanked.match(/\b(?:event_range|event|span)\b/g);
 	return matches ? matches.length : 0;
 }
 
