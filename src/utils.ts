@@ -247,6 +247,21 @@ export function collectIgnoredDirectives(source: string): Diagnostic[] {
 		}
 		if (message) out.push({ severity: "warning", message, line, col });
 	}
+	// 既知キーの直後にコロンが無い行（`//! theme = dark` / `//! theme dark`）。
+	const noColon =
+		/^[ \t]*\/\/![ \t]*([a-z][a-z0-9_-]*)(?![a-z0-9_-])(?![ \t]*:).*$/gim;
+	// biome-ignore lint/suspicious/noAssignInExpressions: idiomatic RegExp.exec loop
+	while ((m = noColon.exec(scanned)) !== null) {
+		const key = m[1].toLowerCase();
+		if (!KNOWN_DIRECTIVE_KEYS.has(key)) continue;
+		out.push({
+			severity: "warning",
+			message: `Directive \`${key}\` is missing \`:\` and was ignored (expected \`//! ${key}: <value>\`).`,
+			line: scanned.slice(0, m.index).split("\n").length,
+			col: m[0].indexOf("//!") + 1,
+		});
+	}
+	out.sort((a, b) => a.line - b.line);
 	return out;
 }
 
