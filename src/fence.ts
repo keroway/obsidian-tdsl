@@ -134,9 +134,7 @@ function samePrefixContainer(
 	const slack = o.quotes === "" ? (o.indent <= 3 ? o.indent : 0) : 1;
 	// In a list item the close may sit down to the item's content column.
 	const lower =
-		o.quotes === "" && listIndent >= 2
-			? Math.min(o.indent - slack, listIndent)
-			: o.indent - slack;
+		listIndent >= 2 ? Math.min(o.indent - slack, listIndent) : o.indent - slack;
 	return c.indent >= lower && c.indent <= o.indent + 3;
 }
 
@@ -237,9 +235,10 @@ function isUnquotedIndentedCode(
 }
 
 /**
- * For a quoted fence without a list marker, the indent (measured after the `>`
- * markers) at which it continues an enclosing quoted list item, or 0 when no
- * item encloses it. The search stops at a line that leaves the blockquote.
+ * For a quoted line without a list marker, the content column (measured after
+ * the `>` markers) of the enclosing quoted list item, or 0 when no item
+ * encloses it. The search stops at a line that leaves the blockquote. The
+ * column is the item's body start, not the line's own indent (#539).
  */
 function quotedContinuationIndent(
 	lines: readonly string[],
@@ -253,10 +252,24 @@ function quotedContinuationIndent(
 		const text = stripQuotes(line);
 		if (text.trim() === "") continue;
 		if (leadingColumns(text) < indent) {
-			return LIST_MARKER_RE.test(text) ? indent : 0;
+			if (!LIST_MARKER_RE.test(text)) return 0;
+			const head = NESTED_LIST_HEAD_RE.exec(text);
+			return head ? textColumns(head[0]) : textColumns(text.trimEnd()) + 1;
 		}
 	}
 	return 0;
+}
+
+/** Whether a quoted line is an indented code line (4+ columns past its quoted list item, #489 / #539). */
+function isQuotedIndentedCode(
+	lines: readonly string[],
+	index: number,
+	depth: number,
+): boolean {
+	const indent = leadingColumns(stripQuotes(lines[index] ?? ""));
+	if (indent < 4) return false;
+	const column = quotedContinuationIndent(lines, index, depth);
+	return column === 0 || indent - column >= 4;
 }
 
 /**
@@ -275,11 +288,7 @@ function parseOpenFence(lines: readonly string[], index: number): Fence | null {
 	// `>` markers (and one optional space) indented 4+ columns outside a quoted
 	// list item is an indented code block too (#489).
 	const depth = quoteDepth(line);
-	if (
-		depth > 0 &&
-		leadingColumns(stripQuotes(line)) >= 4 &&
-		quotedContinuationIndent(lines, index, depth) === 0
-	) {
+	if (depth > 0 && isQuotedIndentedCode(lines, index, depth)) {
 		return null;
 	}
 	return open;
@@ -342,6 +351,14 @@ function findClose(
 						"",
 				)
 			: quotedContinuationIndent(lines, openLine, depth);
+		// The item bounds the block at its content column, not at the fence's
+		// extra indent (#539); a nested head wider than the fence is capped.
+		if (!open.listMarker && quotedListIndent > 0) {
+			quotedListIndent = Math.min(
+				quotedListIndent,
+				leadingColumns(stripQuotes(lines[openLine] ?? "")),
+			);
+		}
 	}
 	for (let j = openLine + 1; j < lines.length; j++) {
 		const line = lines[j] ?? "";
@@ -369,7 +386,15 @@ function findClose(
 			return { closeLine: -1, end: j };
 		}
 		const candidate = parseFence(line);
-		if (candidate && closes(open, candidate, topLevel, listIndent)) {
+		if (
+			candidate &&
+			closes(
+				open,
+				candidate,
+				topLevel,
+				depth > 0 ? quotedListIndent : listIndent,
+			)
+		) {
 			return { closeLine: j, end: j + 1 };
 		}
 	}
@@ -818,8 +843,7 @@ function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
 				(prevBlank || prevCode) &&
 				(depth === 0
 					? isUnquotedIndentedCode(lines, i)
-					: leadingColumns(stripQuotes(line)) >= 4 &&
-						quotedContinuationIndent(lines, i, depth) === 0);
+					: isQuotedIndentedCode(lines, i, depth));
 			prevBlank = false;
 			prevCode = indentedCode;
 			inParagraph = !indentedCode;

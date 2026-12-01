@@ -736,6 +736,41 @@ describe("indented code block inside a blockquote is not a fence (#489)", () => 
 	});
 });
 
+describe("quoted list: fence indent vs item content column (#539)", () => {
+	it("A: detects a fence indented past the item whose body returns to the item column", () => {
+		const lines = ["> - item", ">     ~~~tdsl", ">   timeline {}", ">   ~~~"];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 1, closeLine: 3, prefix: ">     " },
+		]);
+		expect(findTdslFenceAtCursor(lines, 2).status).toBe("found");
+	});
+
+	it("B: treats a fence 4+ columns past the item content as indented code", () => {
+		const lines = [
+			"> - item",
+			">",
+			">       ~~~tdsl",
+			">       timeline {}",
+			">       ~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 3)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it("control: 5 spaces after the marker is still a tdsl fence", () => {
+		const lines = [
+			"> - item",
+			">",
+			">     ~~~tdsl",
+			">     timeline {}",
+			">     ~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+	});
+});
+
 describe("tab and space indentation are compared by columns (#347)", () => {
 	const tabbed = ["-\t~~~tdsl", "\ttimeline {};", "\t~~~"];
 	const mixed = ["- item", "    ~~~tdsl", "\ttimeline {};", "\t~~~"];
