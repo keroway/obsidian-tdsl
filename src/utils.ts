@@ -188,6 +188,8 @@ export function parseRenderDirectives(source: string): RenderDirectives {
 				else if (BOOL_FALSE.has(val)) out.legend = false;
 				break;
 			case "lane_height": {
+				// 空白だけの値は未指定扱い（Number("") === 0 で設定値を上書きしない）。
+				if (raw === "") break;
 				const n = Number(raw);
 				if (Number.isFinite(n) && n >= 0) out.lane_height = Math.floor(n);
 				break;

@@ -324,6 +324,16 @@ describe("parseRenderDirectives", () => {
 		).toBeUndefined();
 	});
 
+	it("lane_height: 空白だけの値は未指定扱いで、明示的な 0 と区別される (#533)", () => {
+		expect(
+			parseRenderDirectives(`//! lane_height:   `).lane_height,
+		).toBeUndefined();
+		expect(
+			parseRenderDirectives(`//! lane_height:`).lane_height,
+		).toBeUndefined();
+		expect(parseRenderDirectives(`//! lane_height: 0`).lane_height).toBe(0);
+	});
+
 	it("parses `scale: fit` as fit=true with no numeric scale", () => {
 		const d = parseRenderDirectives(`//! scale: fit\ntimeline "T" {}`);
 		expect(d.fit).toBe(true);
