@@ -270,6 +270,29 @@ describe("collectIgnoredDirectives missing colon (#544)", () => {
 	});
 });
 
+describe("collectIgnoredDirectives unknown key shapes (#555)", () => {
+	it.each([
+		"//! 1theme: dark",
+		"//! _theme: dark",
+		"//! theme.dark: dark",
+		"//! theme1: dark",
+	])("warns once about an unknown key: %s", (line) => {
+		const d = collectIgnoredDirectives(`${line}\ntimeline {}`);
+		expect(d).toHaveLength(1);
+		expect(d[0].line).toBe(1);
+		expect(d[0].message).toContain("Unknown directive");
+	});
+
+	it("does not report a missing colon when a colon exists", () => {
+		const d = collectIgnoredDirectives("//! theme.dark: dark");
+		expect(d.some((x) => x.message.includes("missing `:`"))).toBe(false);
+	});
+
+	it("stays silent for the valid form", () => {
+		expect(collectIgnoredDirectives("//! theme: dark")).toEqual([]);
+	});
+});
+
 describe("collectIgnoredDirectives (#517)", () => {
 	it("returns nothing for valid directives", () => {
 		expect(
