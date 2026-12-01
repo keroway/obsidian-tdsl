@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { hasNonFiniteRootSize } from "./svg-size";
+import { hasNonFiniteRootSize, nonFiniteSizeMessage } from "./svg-size";
+
+describe("nonFiniteSizeMessage", () => {
+	it("points at scale when only scale is set", () => {
+		const m = nonFiniteSizeMessage(1e308, 0);
+		expect(m).toContain("smaller scale");
+		expect(m).not.toContain("lane_height");
+	});
+	it("points at lane_height when scale is auto (#549)", () => {
+		const m = nonFiniteSizeMessage(0, 1e308);
+		expect(m).toContain("lane_height");
+		expect(m).not.toContain("smaller scale");
+	});
+	it("names both when both are set", () => {
+		const m = nonFiniteSizeMessage(1e308, 1e308);
+		expect(m).toContain("scale and lane_height");
+	});
+});
 
 describe("hasNonFiniteRootSize", () => {
 	it("accepts a normal SVG", () => {

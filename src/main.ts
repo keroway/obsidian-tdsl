@@ -57,7 +57,7 @@ import {
 	applyAccessibilityToSvgString,
 	applyRootAccessibility,
 } from "./svg-accessibility";
-import { hasNonFiniteRootSize, NON_FINITE_SIZE_MESSAGE } from "./svg-size";
+import { hasNonFiniteRootSize, nonFiniteSizeError } from "./svg-size";
 import {
 	filterTemplates,
 	renderTemplateInsertion,
@@ -646,7 +646,7 @@ function renderSvg(
 	try {
 		ownedByJs = false;
 		const svg = render_svg_from_source_with_options(source, r.scale, opts);
-		if (hasNonFiniteRootSize(svg)) throw new Error(NON_FINITE_SIZE_MESSAGE);
+		if (hasNonFiniteRootSize(svg)) throw nonFiniteSizeError(r);
 		return svg;
 	} finally {
 		if (ownedByJs) opts.free();
