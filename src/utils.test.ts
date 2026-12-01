@@ -628,6 +628,31 @@ describe("estimateItemCount", () => {
 		expect(exceedsLargeDiagramThreshold(build("main-span"))).toBe(false);
 	});
 
+	it("does not count a lane whose whole ID is span or event (#559)", () => {
+		const build = (lane: string, kw: string) =>
+			[
+				'timeline "Demo" { unit year; range 0..600; }',
+				`lane "Main" as ${lane} {}`,
+				...Array.from(
+					{ length: 250 },
+					(_, i) => `${kw} ${lane} ${i + 1} "Item ${i + 1}" {};`,
+				),
+			].join("\n");
+		expect(estimateItemCount(build("main", "event"))).toBe(250);
+		expect(estimateItemCount(build("span", "event"))).toBe(250);
+		expect(estimateItemCount(build("event", "event"))).toBe(250);
+		expect(exceedsLargeDiagramThreshold(build("span", "event"))).toBe(false);
+	});
+
+	it("still flags 501 real declarations with a span lane (#559)", () => {
+		const items = Array.from(
+			{ length: 501 },
+			(_, i) => `event span ${i} "e" {};`,
+		);
+		expect(estimateItemCount(items.join("\n"))).toBe(501);
+		expect(exceedsLargeDiagramThreshold(items.join("\n"))).toBe(true);
+	});
+
 	it("still flags 501 real declarations with a hyphenated lane (#543)", () => {
 		const items = Array.from(
 			{ length: 501 },
