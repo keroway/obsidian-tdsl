@@ -220,7 +220,7 @@ const KNOWN_DIRECTIVE_KEYS = new Set([
 export function collectIgnoredDirectives(source: string): Diagnostic[] {
 	const out: Diagnostic[] = [];
 	const scanned = stripBlockComments(source, true);
-	const re = /^[ \t]*\/\/![ \t]*([a-z][a-z0-9_-]*)[ \t]*:[ \t]*(.*?)[ \t]*$/gim;
+	const re = /^[ \t]*\/\/![ \t]*([^\s:]+)[ \t]*:[ \t]*(.*?)[ \t]*$/gim;
 	let m: RegExpExecArray | null;
 	// biome-ignore lint/suspicious/noAssignInExpressions: idiomatic RegExp.exec loop
 	while ((m = re.exec(scanned)) !== null) {
@@ -249,7 +249,7 @@ export function collectIgnoredDirectives(source: string): Diagnostic[] {
 	}
 	// 既知キーの直後にコロンが無い行（`//! theme = dark` / `//! theme dark`）。
 	const noColon =
-		/^[ \t]*\/\/![ \t]*([a-z][a-z0-9_-]*)(?![a-z0-9_-])(?![ \t]*:).*$/gim;
+		/^[ \t]*\/\/![ \t]*(?![^\s:]*[ \t]*:)([a-z][a-z0-9_-]*)(?![a-z0-9_-])(?![ \t]*:).*$/gim;
 	// biome-ignore lint/suspicious/noAssignInExpressions: idiomatic RegExp.exec loop
 	while ((m = noColon.exec(scanned)) !== null) {
 		const key = m[1].toLowerCase();
