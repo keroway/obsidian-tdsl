@@ -709,6 +709,45 @@ export function lintIssueParts(i: LintIssue): DiagnosticParts {
 	};
 }
 
+/**
+ * Fills in the line of position-less "Unknown lane reference" compile errors
+ * (`check_source` reports line 0 for them) from the `unknown_lane` lint
+ * issues (#554).
+ *
+ * Both lists follow source order, so they are paired one-to-one only when the
+ * counts match; otherwise the correspondence cannot be confirmed and the
+ * errors are returned unchanged (no link rather than a wrong one).
+ */
+export function attachUnknownLaneLines(
+	errors: Diagnostic[],
+	runLint: () => string,
+): Diagnostic[] {
+	const isUnknownLane = (e: Diagnostic) =>
+		e.line <= 0 && e.message.startsWith("Unknown lane reference");
+	const targets = errors.filter(isUnknownLane);
+	if (targets.length === 0) return errors;
+	let lintIssues: LintIssue[] | null;
+	try {
+		lintIssues = parseLintIssues(runLint());
+	} catch {
+		return errors;
+	}
+	if (lintIssues === null) return errors;
+	const lines = lintIssues
+		.filter((i) => i.code === "unknown_lane" && i.line > 0)
+		.map((i) => i.line);
+	const unknownLaneLints = lintIssues.filter((i) => i.code === "unknown_lane");
+	if (
+		targets.length === 0 ||
+		lines.length !== targets.length ||
+		unknownLaneLints.length !== targets.length
+	) {
+		return errors;
+	}
+	let n = 0;
+	return errors.map((e) => (isUnknownLane(e) ? { ...e, line: lines[n++] } : e));
+}
+
 /** Coerces the free-text `scale` setting value into `"auto" | "fit" | number`. */
 export function parseScaleSetting(raw: string): TdslSettings["scale"] {
 	const v = raw.trim().toLowerCase();
