@@ -152,8 +152,9 @@ shows the end as "in progress" rather than a number.
 
 ##### `note` / `link` / `color` block options
 
-`span`, `event`, and `event_range` blocks accept three extra options (they are
-not available on `lane` / `group`, which only take `kind` and `order`):
+`span`, `event`, and `event_range` blocks accept the extra options in the table
+below (they are not available on `lane` / `group`; only a `lane` block takes
+`kind` and `order`, and a `group` block takes neither):
 
 ```
 span main 1603..1868 "Edo period" {
@@ -169,7 +170,7 @@ span main 1603..1868 "Edo period" {
 | `note` | string | extra line in the item's tooltip / accessible label |
 | `link` | `http://` or `https://` URL | shown as a line in the tooltip — **not clickable**; the renderer emits no `<a>` element. Any other scheme is a compile error |
 | `color` | `#RGB` / `#RGBA` / `#RRGGBB` / `#RRGGBBAA`, or a plain CSS colour keyword | overrides the item's fill, taking precedence over the lane colour and `color_map`. Other values (e.g. `rgb()`, `url()`) are rejected |
-| `source` | string | source or provenance note. In the SVG renderer this appears as text in the tooltip / accessible label; it does **not** become a clickable link |
+| `source` | bare identifier such as `wikidata:Q42` (a quoted string is a syntax error) | source or provenance note. In the SVG renderer this appears as text in the tooltip / accessible label; it does **not** become a clickable link |
 | `origin` | string | describes where the item came from (e.g. `manual` vs `import`) |
 
 `note` and `link` are surfaced through the item's `<title>`, `aria-label` and
