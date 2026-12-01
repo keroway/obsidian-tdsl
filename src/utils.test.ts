@@ -544,6 +544,28 @@ describe("estimateItemCount", () => {
 	it("returns 0 for an empty string", () => {
 		expect(estimateItemCount("")).toBe(0);
 	});
+
+	it("does not count keywords inside line comments, block comments or strings (#540)", () => {
+		const source = [
+			'timeline "event event" { unit year; range 0..100; }',
+			'lane "Main" as main {}',
+			'span main 10..50 "An era" {};',
+			`// ${"event ".repeat(500)}`,
+			"/* span event */",
+		].join("\n");
+		expect(estimateItemCount(source)).toBe(1);
+		expect(exceedsLargeDiagramThreshold(source)).toBe(false);
+	});
+
+	it("still counts real declarations after a comment line (#540)", () => {
+		const items = Array.from(
+			{ length: 501 },
+			(_, i) => `event main ${i} "e" {};`,
+		);
+		const source = ["// note", ...items].join("\n");
+		expect(estimateItemCount(source)).toBe(501);
+		expect(exceedsLargeDiagramThreshold(source)).toBe(true);
+	});
 });
 
 describe("exceedsLargeDiagramThreshold", () => {
