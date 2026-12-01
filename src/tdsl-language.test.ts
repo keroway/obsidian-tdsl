@@ -129,6 +129,27 @@ describe("tdslLanguage tokenizer", () => {
 		expect(trailingComment?.type).toBe("lineComment");
 	});
 
+	it("treats //! after a block comment closed on the same line as a directive (#562)", () => {
+		expect(significantTokens("/* note */ //! theme: dark")).toEqual([
+			["blockComment", "/* note */"],
+			["directive", "//! theme: dark"],
+		]);
+	});
+
+	it("treats //! after a multi-line block comment ending on its line as a directive (#562)", () => {
+		const types = significantTokens("/* a\nb */ //! theme: dark").map(
+			([type]) => type,
+		);
+		expect(types[types.length - 1]).toBe("directive");
+	});
+
+	it("keeps //! a plain comment after code that follows a block comment (#562)", () => {
+		const tokens = tokenize('/* n */ span 1..2 "x" {} //! no');
+		expect(tokens.find((t) => t.text.startsWith("//!"))?.type).toBe(
+			"lineComment",
+		);
+	});
+
 	it("tokenizes block comments spanning multiple lines", () => {
 		const tokens = tokenize("/* block\ncomment */\ntimeline");
 		const blockComments = tokens.filter((t) => t.type === "blockComment");

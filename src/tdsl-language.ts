@@ -42,6 +42,9 @@ import {
 interface TdslState {
 	inBlockComment: boolean;
 	inString: boolean;
+	// この行でブロックコメントと空白以外のトークンが既に出たか。
+	// `//!` をディレクティブとみなせるのは false の間だけ（#562）。
+	codeOnLine: boolean;
 }
 
 // 文字列本体（開き引用符の後ろ）を閉じ引用符か行末まで読む。閉じ引用符に
@@ -81,14 +84,23 @@ export const tdslLanguage = StreamLanguage.define<TdslState>({
 		special: tags.special(tags.variableName),
 	},
 	startState(): TdslState {
-		return { inBlockComment: false, inString: false };
+		return { inBlockComment: false, inString: false, codeOnLine: false };
 	},
 	copyState(state): TdslState {
-		return { inBlockComment: state.inBlockComment, inString: state.inString };
+		return {
+			inBlockComment: state.inBlockComment,
+			inString: state.inString,
+			codeOnLine: state.codeOnLine,
+		};
 	},
 	token(stream, state): string | null {
+		if (stream.sol()) state.codeOnLine = false;
+
 		// 複数行文字列の継続
-		if (state.inString) return scanString(stream, state);
+		if (state.inString) {
+			state.codeOnLine = true;
+			return scanString(stream, state);
+		}
 
 		// ブロックコメント継続
 		if (state.inBlockComment) {
@@ -105,12 +117,10 @@ export const tdslLanguage = StreamLanguage.define<TdslState>({
 		// `//! key: value` ディレクティブコメント — 通常の行コメントと区別する。
 		// src/utils.ts の parseRenderDirectives（`^[ \t]*\/\/!`）と同じく、行頭
 		// から空白のみを挟んだ位置に現れる場合だけディレクティブとして扱う。
-		// eatSpace() は既に行頭の空白を消費済みなので、ここでの判定は
-		// 「この行でここまでに空白以外の文字が出ていないか」で行う。
-		if (
-			/^\s*$/.test(stream.string.slice(0, stream.pos)) &&
-			stream.match("//!")
-		) {
+		// parseRenderDirectives はブロックコメントを空白化してから判定するので、
+		// 同じ行で閉じたブロックコメントの後ろでもディレクティブになる（#562）。
+		// 判定は「この行でここまでにコメント・空白以外のトークンが出ていないか」。
+		if (!state.codeOnLine && stream.match("//!")) {
 			stream.skipToEnd();
 			return "directive";
 		}
@@ -133,6 +143,9 @@ export const tdslLanguage = StreamLanguage.define<TdslState>({
 			}
 			return "blockComment";
 		}
+
+		// ここから先はコード。以降 `//!` は通常の行コメント。
+		state.codeOnLine = true;
 
 		// 文字列リテラル（閉じ引用符が無ければ次行へ継続する）
 		if (stream.peek() === '"') {
