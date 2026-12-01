@@ -606,6 +606,19 @@ function startsLoneTagHtml(line: string): boolean {
 }
 
 /**
+ * Whether an Obsidian `%%` comment is open after `line`. Each `%%` toggles the
+ * state; inline code spans and HTML comments on the line are ignored first so
+ * a `%%` inside them does not count (#526).
+ */
+function advanceObsidianComment(line: string, open: boolean): boolean {
+	const text = open
+		? line
+		: line.replace(/`[^`]*`/g, "").replace(/<!--.*?-->/g, "");
+	const count = text.split("%%").length - 1;
+	return count % 2 === 0 ? open : !open;
+}
+
+/**
  * Number of leading lines taken by a YAML frontmatter block (0 when absent).
  * Frontmatter opens with a `---` first line and closes at the next `---` or
  * `...` line; without a closer it is not frontmatter. Its content is metadata,
@@ -638,6 +651,8 @@ function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
 	let commentDepth = 0;
 	// Content column of the list item the open comment started in (0 = none).
 	let commentListColumn = 0;
+	// Inside an Obsidian `%% ... %%` comment (multi-line, #526).
+	let obsidianComment = false;
 	let prevBlank = true;
 	let prevCode = false;
 	// True while the previous line was paragraph text (type 7 HTML cannot
@@ -699,6 +714,14 @@ function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
 			state = { comment: state.comment, span: 0 };
 			prevBlank = true;
 			inParagraph = false;
+			continue;
+		}
+		if (obsidianComment) {
+			// Inside an Obsidian `%% ... %%` comment: fence markers are hidden text.
+			prevBlank = false;
+			prevCode = false;
+			inParagraph = true;
+			obsidianComment = advanceObsidianComment(line, true);
 			continue;
 		}
 		if (!state.comment) {
@@ -773,6 +796,9 @@ function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
 			}
 			return false;
 		});
+		if (!wasComment && !state.comment) {
+			obsidianComment = advanceObsidianComment(line, false);
+		}
 		if (!wasComment && state.comment) {
 			commentDepth = quoteDepth(line);
 			commentListColumn = htmlBlockText(lines, i).listColumn;

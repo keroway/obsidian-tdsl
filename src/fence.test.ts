@@ -1367,6 +1367,36 @@ describe("nested list markers on the open line (#523)", () => {
 	});
 });
 
+describe("fence inside an Obsidian %% comment is not a code block (#526)", () => {
+	it("コメント内のフェンスを検出しない", () => {
+		const lines = ["%%", "~~~tdsl", "body", "~~~", "%%"];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 2).status).toBe("not-in-block");
+	});
+
+	it("コメント内の未閉じフェンスがコメント後のブロックを妨げない", () => {
+		const lines = ["%%", "~~~js", "%%", "", "~~~tdsl", "timeline {}", "~~~"];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 4, closeLine: 6, prefix: "" },
+		]);
+		expect(findTdslFenceAtCursor(lines, 5).status).toBe("found");
+	});
+
+	it("コードブロック本文中の %% は後続の探索を妨げない", () => {
+		const lines = ["```js", "%%", "```", "", "~~~tdsl", "timeline {}", "~~~"];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 4, closeLine: 6, prefix: "" },
+		]);
+	});
+
+	it("同一行で閉じる %% コメントは後続に影響しない", () => {
+		const lines = ["%% note %%", "~~~tdsl", "timeline {}", "~~~"];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 1, closeLine: 3, prefix: "" },
+		]);
+	});
+});
+
 describe("open fence indented past the list item's content column (#525)", () => {
 	const lines = ["- item", "    ~~~tdsl", "  body", "  ~~~"];
 
