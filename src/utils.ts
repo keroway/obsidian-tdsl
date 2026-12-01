@@ -436,7 +436,12 @@ export function resolveRenderOptions(
 
 /** Returns true when the source contains an `import wikidata` block. */
 export function hasWikidataImport(source: string): boolean {
-	return /^\s*import\s+wikidata\b/m.test(stripBlockComments(source, true));
+	// 行頭に限らず、同一行の `timeline "T" {} import wikidata {}` も対象にする（#535）。
+	// 文字列・ブロックコメントは空白化済み、行コメントもここで空白化してから探す。
+	const blanked = stripBlockComments(source, true).replace(/\/\/[^\n]*/g, (s) =>
+		" ".repeat(s.length),
+	);
+	return /(?<![\w$])import\s+wikidata\b/.test(blanked);
 }
 
 /** Extracts the timeline title from a `timeline "..."` line, or null. */

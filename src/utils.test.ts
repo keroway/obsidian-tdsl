@@ -501,6 +501,20 @@ describe("hasWikidataImport", () => {
 		const source = 'timeline "a\nb" {}\nimport wikidata {}';
 		expect(hasWikidataImport(source)).toBe(true);
 	});
+
+	it("returns true for an import on the same line as the timeline declaration (#535)", () => {
+		const same = 'timeline "T" { unit year; range 1..10; } import wikidata {}';
+		const split =
+			'timeline "T" { unit year; range 1..10; }\nimport wikidata {}';
+		expect(hasWikidataImport(same)).toBe(true);
+		expect(hasWikidataImport(split)).toBe(true);
+	});
+
+	it("returns false for a line-comment or identifier-suffixed import (#535)", () => {
+		expect(hasWikidataImport("// import wikidata")).toBe(false);
+		expect(hasWikidataImport("x {} // import wikidata {}")).toBe(false);
+		expect(hasWikidataImport("my_import wikidata")).toBe(false);
+	});
 });
 
 // ----------------------------------------------------------------------------
