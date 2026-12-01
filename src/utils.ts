@@ -554,10 +554,15 @@ export function estimateItemCount(source: string): number {
 	// ハイフン付き識別子（`main-span` など）は分割せず、1語として除外する（#543）。
 	// ID 全体がキーワードと同名のレーン（`as span` / `event span 1 ...`）は、
 	// 直前の語が `as` か項目キーワードなので計上しない（#559）。
-	const matches = blanked.match(
-		/(?<!(?<![\w$-])(?:as|event_range|event|span)\s+)(?<![\w$-])(?:event_range|event|span)(?![\w$-])/g,
-	);
-	return matches ? matches.length : 0;
+	// 線形1パスでトークン化し、直前トークンを覚えておく（後方 lookbehind の \s+ は避ける）。
+	const keywords = new Set(["event_range", "event", "span"]);
+	let count = 0;
+	let prev = "";
+	for (const [token] of blanked.matchAll(/[\w$-]+|[;{}]/g)) {
+		if (keywords.has(token) && prev !== "as" && !keywords.has(prev)) count++;
+		prev = token;
+	}
+	return count;
 }
 
 /**
