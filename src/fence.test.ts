@@ -1397,6 +1397,38 @@ describe("fence inside an Obsidian %% comment is not a code block (#526)", () =>
 	});
 });
 
+describe("inline code containing %% is not a comment opener (#529)", () => {
+	const fence = ["", "~~~tdsl", "timeline {}", "~~~"];
+	const expected = [{ openLine: 2, closeLine: 4, prefix: "" }];
+
+	it("二重バッククォートのコードスパン内の %% を無視する", () => {
+		const lines = ["example ``%%``", ...fence];
+		expect(listTdslFenceRanges(lines)).toEqual(expected);
+		expect(findTdslFenceAtCursor(lines, 3).status).toBe("found");
+	});
+
+	it("対照: 単一バッククォートでも検出する", () => {
+		expect(listTdslFenceRanges(["example `%%`", ...fence])).toEqual(expected);
+	});
+
+	it("コードスパン内に ` を含む %% を無視する", () => {
+		expect(listTdslFenceRanges(["example ``a`b%%``", ...fence])).toEqual(
+			expected,
+		);
+	});
+
+	it("改行をまたぐコードスパンの後半にある %% を無視する", () => {
+		const lines = ["example `code", "more %% end` text", ...fence];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 3, closeLine: 5, prefix: "" },
+		]);
+	});
+
+	it("コードスパン外の %% は従来どおりコメントを開く", () => {
+		expect(listTdslFenceRanges(["``x`` %%", ...fence])).toEqual([]);
+	});
+});
+
 describe("open fence indented past the list item's content column (#525)", () => {
 	const lines = ["- item", "    ~~~tdsl", "  body", "  ~~~"];
 
