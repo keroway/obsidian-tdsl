@@ -288,6 +288,12 @@ describe("collectIgnoredDirectives unknown key shapes (#555)", () => {
 		expect(d.some((x) => x.message.includes("missing `:`"))).toBe(false);
 	});
 
+	it("does not report a missing colon when a space precedes the colon", () => {
+		const d = collectIgnoredDirectives("//! theme.dark : dark");
+		expect(d).toHaveLength(1);
+		expect(d[0].message).toContain("Unknown directive");
+	});
+
 	it("stays silent for the valid form", () => {
 		expect(collectIgnoredDirectives("//! theme: dark")).toEqual([]);
 	});

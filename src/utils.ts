@@ -249,7 +249,7 @@ export function collectIgnoredDirectives(source: string): Diagnostic[] {
 	}
 	// 既知キーの直後にコロンが無い行（`//! theme = dark` / `//! theme dark`）。
 	const noColon =
-		/^[ \t]*\/\/![ \t]*(?![^\s:]*:)([a-z][a-z0-9_-]*)(?![a-z0-9_-])(?![ \t]*:).*$/gim;
+		/^[ \t]*\/\/![ \t]*(?![^\s:]*[ \t]*:)([a-z][a-z0-9_-]*)(?![a-z0-9_-])(?![ \t]*:).*$/gim;
 	// biome-ignore lint/suspicious/noAssignInExpressions: idiomatic RegExp.exec loop
 	while ((m = noColon.exec(scanned)) !== null) {
 		const key = m[1].toLowerCase();
