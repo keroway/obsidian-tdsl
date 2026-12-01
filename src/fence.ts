@@ -610,12 +610,54 @@ function startsLoneTagHtml(line: string): boolean {
  * state; inline code spans and HTML comments on the line are ignored first so
  * a `%%` inside them does not count (#526).
  */
-function advanceObsidianComment(line: string, open: boolean): boolean {
-	const text = open
-		? line
-		: line.replace(/`[^`]*`/g, "").replace(/<!--.*?-->/g, "");
-	const count = text.split("%%").length - 1;
-	return count % 2 === 0 ? open : !open;
+function advanceObsidianComment(
+	line: string,
+	open: boolean,
+	spanBefore = 0,
+	laterCloser: (n: number) => boolean = () => false,
+): boolean {
+	let isOpen = open;
+	let span = spanBefore;
+	let i = 0;
+	while (i < line.length) {
+		if (isOpen) {
+			// Inside a comment, backticks and `<!--` are literal; only `%%` ends it.
+			const close = line.indexOf("%%", i);
+			if (close === -1) break;
+			isOpen = false;
+			i = close + 2;
+		} else if (span > 0) {
+			// Continuation of a code span opened on an earlier line (#529).
+			const close = findBacktickRun(line, span, i);
+			if (close === -1) break;
+			i = close + span;
+			span = 0;
+		} else if (line[i] === "\\" && line[i + 1] === "`") {
+			i += 2;
+		} else if (line[i] === "`") {
+			let j = i;
+			while (line[j] === "`") j++;
+			const n = j - i;
+			const close = findBacktickRun(line, n, j);
+			if (close !== -1) {
+				i = close + n;
+			} else if (laterCloser(n)) {
+				break;
+			} else {
+				i = j;
+			}
+		} else if (line.startsWith("<!--", i)) {
+			const close = line.indexOf("-->", i + 4);
+			if (close === -1) break;
+			i = close + 3;
+		} else if (line.startsWith("%%", i)) {
+			isOpen = true;
+			i += 2;
+		} else {
+			i++;
+		}
+	}
+	return isOpen;
 }
 
 /**
@@ -784,7 +826,8 @@ function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
 			inParagraph = true;
 		}
 		const wasComment = state.comment;
-		state = advanceInlineState(line, state, (n) => {
+		const spanBefore = state.span;
+		const laterCloser = (n: number): boolean => {
 			for (let k = i + 1; k < lines.length; k++) {
 				const next = lines[k] ?? "";
 				// A blank line or a fence opener ends the paragraph; backticks in
@@ -795,9 +838,15 @@ function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
 				if (findBacktickRun(next, n, 0) !== -1) return true;
 			}
 			return false;
-		});
+		};
+		state = advanceInlineState(line, state, laterCloser);
 		if (!wasComment && !state.comment) {
-			obsidianComment = advanceObsidianComment(line, false);
+			obsidianComment = advanceObsidianComment(
+				line,
+				false,
+				spanBefore,
+				laterCloser,
+			);
 		}
 		if (!wasComment && state.comment) {
 			commentDepth = quoteDepth(line);
