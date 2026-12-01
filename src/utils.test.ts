@@ -279,6 +279,13 @@ describe("collectIgnoredDirectives (#517)", () => {
 		expect(d[1].message).toContain("no value");
 	});
 
+	it("flags unknown keys that contain digits (#534)", () => {
+		const d = collectIgnoredDirectives("//! grid2: year\n//! grid_typo: year");
+		expect(d.map((x) => x.line)).toEqual([1, 2]);
+		expect(d[0].message).toContain("Unknown directive `grid2`");
+		expect(d[1].message).toContain("Unknown directive `grid_typo`");
+	});
+
 	it("flags fractional lane_height and ignores directives in block comments", () => {
 		const d = collectIgnoredDirectives(
 			"/*\n//! theme: darkk\n*/\n//! lane_height: 0.5",

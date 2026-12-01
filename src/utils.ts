@@ -220,7 +220,7 @@ const KNOWN_DIRECTIVE_KEYS = new Set([
 export function collectIgnoredDirectives(source: string): Diagnostic[] {
 	const out: Diagnostic[] = [];
 	const scanned = stripBlockComments(source, true);
-	const re = /^[ \t]*\/\/![ \t]*([a-z_-]+)[ \t]*:[ \t]*(.*?)[ \t]*$/gim;
+	const re = /^[ \t]*\/\/![ \t]*([a-z][a-z0-9_-]*)[ \t]*:[ \t]*(.*?)[ \t]*$/gim;
 	let m: RegExpExecArray | null;
 	// biome-ignore lint/suspicious/noAssignInExpressions: idiomatic RegExp.exec loop
 	while ((m = re.exec(scanned)) !== null) {
