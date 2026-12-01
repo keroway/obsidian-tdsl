@@ -253,6 +253,23 @@ describe("resolveRenderOptions", () => {
 // parseRenderDirectives
 // ----------------------------------------------------------------------------
 
+describe("collectIgnoredDirectives missing colon (#544)", () => {
+	it("flags a known key without a colon", () => {
+		const d = collectIgnoredDirectives(
+			"//! theme = dark\n//! theme dark\n//! theme: dark\n//! note hello\n//! themes",
+		);
+		expect(d.map((x) => x.line)).toEqual([1, 2]);
+		expect(d[0].message).toContain("missing `:`");
+		expect(d[0].message).toContain("//! theme: <value>");
+	});
+
+	it("keeps warning for a bad value with a colon", () => {
+		const d = collectIgnoredDirectives("//! theme: darkk");
+		expect(d).toHaveLength(1);
+		expect(d[0].message).toContain("`darkk`");
+	});
+});
+
 describe("collectIgnoredDirectives (#517)", () => {
 	it("returns nothing for valid directives", () => {
 		expect(
