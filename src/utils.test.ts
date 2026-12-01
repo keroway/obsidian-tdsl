@@ -1125,11 +1125,18 @@ describe("isRecognizedScaleInput", () => {
 });
 
 describe("isRecognizedLaneHeightInput", () => {
-	it("accepts empty and positive integers (or decimals that floor to positive)", () => {
+	it("accepts empty and positive integers", () => {
 		expect(isRecognizedLaneHeightInput("")).toBe(true);
 		expect(isRecognizedLaneHeightInput("  ")).toBe(true);
 		expect(isRecognizedLaneHeightInput("40")).toBe(true);
-		expect(isRecognizedLaneHeightInput("45.9")).toBe(true);
+		expect(isRecognizedLaneHeightInput("40.0")).toBe(true);
+	});
+
+	it("rejects decimals, which parseLaneHeightSetting floors (#550)", () => {
+		expect(isRecognizedLaneHeightInput("40.5")).toBe(false);
+		expect(isRecognizedLaneHeightInput("45.9")).toBe(false);
+		expect(isRecognizedLaneHeightInput("0.5")).toBe(false);
+		expect(parseLaneHeightSetting("40.5")).toBe(40);
 	});
 
 	it("accepts `0`, which the setting documents as the renderer default", () => {

@@ -761,8 +761,8 @@ export function commitScaleInput(raw: string): {
 
 /**
  * Reports whether `raw` is a value `parseLaneHeightSetting` interprets
- * literally (empty, `0`, or a positive integer) rather than silently falling
- * back to the `0` (renderer default) value. Used by the settings UI to decide
+ * literally (empty, `0`, or a positive integer) rather than silently rounding
+ * a decimal down or falling back to the `0` (renderer default) value. Used by the settings UI to decide
  * whether to show a correction notice and rewrite the input field.
  *
  * `0` counts as recognized because the setting is documented as "empty or `0`
@@ -772,8 +772,9 @@ export function commitScaleInput(raw: string): {
 export function isRecognizedLaneHeightInput(raw: string): boolean {
 	const trimmed = raw.trim();
 	if (trimmed === "" || trimmed === "0") return true;
-	const n = Math.floor(Number(trimmed));
-	return Number.isFinite(n) && n > 0;
+	// 小数は parseLaneHeightSetting が切り捨てるため「そのまま解釈された」入力ではない (#550)。
+	const n = Number(trimmed);
+	return Number.isInteger(n) && n > 0;
 }
 
 /**
