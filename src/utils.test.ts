@@ -566,6 +566,29 @@ describe("estimateItemCount", () => {
 		expect(estimateItemCount(source)).toBe(501);
 		expect(exceedsLargeDiagramThreshold(source)).toBe(true);
 	});
+
+	it("does not split hyphenated identifiers such as main-span (#543)", () => {
+		const build = (lane: string) =>
+			[
+				'timeline "Demo" { unit year; range 0..1000; }',
+				`lane "Main" as ${lane} {}`,
+				...Array.from(
+					{ length: 251 },
+					(_, i) => `span ${lane} ${i}..${i + 1} "Item ${i}" {};`,
+				),
+			].join("\n");
+		expect(estimateItemCount(build("main"))).toBe(251);
+		expect(estimateItemCount(build("main-span"))).toBe(251);
+		expect(exceedsLargeDiagramThreshold(build("main-span"))).toBe(false);
+	});
+
+	it("still flags 501 real declarations with a hyphenated lane (#543)", () => {
+		const items = Array.from(
+			{ length: 501 },
+			(_, i) => `span main-span ${i}..${i + 1} "e" {};`,
+		);
+		expect(exceedsLargeDiagramThreshold(items.join("\n"))).toBe(true);
+	});
 });
 
 describe("exceedsLargeDiagramThreshold", () => {
