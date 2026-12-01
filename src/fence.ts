@@ -39,7 +39,7 @@ export type TdslFenceResult =
 // Capture groups: 1 = nesting prefix, 2 = list marker (optional), 3 = quote
 // markers after the list marker (optional), 4 = fence marker, 5 = info string.
 const FENCE_RE =
-	/^([ \t]*(?:>[ \t]*)*)((?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+)?((?:>[ \t]*)*)(`{3,}|~{3,})[ \t]*(.*)$/;
+	/^([ \t]*(?:>[ \t]*)*)((?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+)?((?:>[ \t]*)*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(`{3,}|~{3,})[ \t]*(.*)$/;
 
 interface Fence {
 	/**
@@ -77,7 +77,11 @@ function parseFence(line: string): Fence | null {
 	const m = FENCE_RE.exec(line);
 	if (!m) return null;
 	const listMarker = m[2] ?? "";
-	const afterQuotes = m[3] ?? "";
+	// A list marker after the quote (`- > - ~~~`, #531) becomes continuation
+	// indent, like the leading one.
+	const afterQuotes = (m[3] ?? "").replace(/(?:[-*+]|\d{1,9}[.)])/g, (marker) =>
+		" ".repeat(marker.length),
+	);
 	// Quotes after a list marker only make sense when a marker is present
 	// (without one they already belong to group 1).
 	if (afterQuotes !== "" && listMarker === "") return null;

@@ -1325,6 +1325,39 @@ describe("quote opened on a list item line (#520)", () => {
 	});
 });
 
+describe("list inside a quote opened on a list item line (#531)", () => {
+	const same = ["- > - ~~~tdsl", "  >   timeline {}", "  >   ~~~"];
+	const split = [
+		"- > - item",
+		"  >   ~~~tdsl",
+		"  >   timeline {}",
+		"  >   ~~~",
+	];
+
+	it("detects the fence and returns the continuation prefix", () => {
+		const range = { openLine: 0, closeLine: 2, prefix: "  >   " };
+		expect(listTdslFenceRanges(same)).toEqual([range]);
+		expect(findTdslFenceAtCursor(same, 1)).toEqual({ status: "found", range });
+	});
+
+	it("matches the split-line form", () => {
+		expect(listTdslFenceRanges(split)).toEqual([
+			{ openLine: 1, closeLine: 3, prefix: "  >   " },
+		]);
+		expect(findTdslFenceAtCursor(split, 2).status).toBe("found");
+	});
+
+	it("supports ordered markers", () => {
+		expect(
+			listTdslFenceRanges([
+				"1. > 1. ```tdsl",
+				"   >    timeline {}",
+				"   >    ```",
+			]),
+		).toEqual([{ openLine: 0, closeLine: 2, prefix: "   >    " }]);
+	});
+});
+
 describe("nested list markers on the open line (#523)", () => {
 	const same = ["- - ~~~tdsl", "    timeline {}", "    ~~~"];
 	const split = ["- outer", "  - ~~~tdsl", "    timeline {}", "    ~~~"];
