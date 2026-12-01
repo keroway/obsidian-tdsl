@@ -103,7 +103,9 @@ import mainSource from "./main.ts?raw";
 // adds the import and merges them into the warning loop.
 // Raised by 3 (issue #545): renderSvg() rejects a non-finite SVG size via
 // hasNonFiniteRootSize() (svg-size.ts); main.ts only adds the import and guard.
-const MAIN_TS_LINE_BUDGET = 1343;
+// Raised by 3 (issue #554): position-less unknown-lane errors get their line
+// via attachUnknownLaneLines() (utils.ts); main.ts only adds the import and call.
+const MAIN_TS_LINE_BUDGET = 1346;
 
 describe("src/main.ts size budget", () => {
 	const lineCount = mainSource.split("\n").length - 1;

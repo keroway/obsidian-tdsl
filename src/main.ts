@@ -65,6 +65,7 @@ import {
 } from "./templates";
 import { createTooltipVisibility } from "./tooltip-visibility";
 import {
+	attachUnknownLaneLines,
 	collectIgnoredDirectives,
 	commitScaleInput,
 	DEFAULT_SETTINGS,
@@ -166,7 +167,9 @@ class TdslPreview extends MarkdownRenderChild {
 					]);
 					return;
 				}
-				const errors = filterErrors(diagnostics);
+				const errors = attachUnknownLaneLines(filterErrors(diagnostics), () =>
+					lint_source(this.source),
+				);
 				if (errors.length > 0) {
 					this.showErrorDiagnostics(wrapper, errors);
 					return;
