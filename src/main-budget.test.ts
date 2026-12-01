@@ -101,7 +101,9 @@ import mainSource from "./main.ts?raw";
 // Raised by 5 (issue #517): ignored `//!` directives are shown as warnings;
 // the detection lives in utils.ts (collectIgnoredDirectives), main.ts only
 // adds the import and merges them into the warning loop.
-const MAIN_TS_LINE_BUDGET = 1340;
+// Raised by 3 (issue #545): renderSvg() rejects a non-finite SVG size via
+// hasNonFiniteRootSize() (svg-size.ts); main.ts only adds the import and guard.
+const MAIN_TS_LINE_BUDGET = 1343;
 
 describe("src/main.ts size budget", () => {
 	const lineCount = mainSource.split("\n").length - 1;
