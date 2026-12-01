@@ -644,6 +644,22 @@ describe("estimateItemCount", () => {
 		expect(exceedsLargeDiagramThreshold(build("span", "event"))).toBe(false);
 	});
 
+	it("does not count a property value such as origin span (#561)", () => {
+		const build = (origin: string, n: number) =>
+			[
+				'timeline "Audit" { unit year; range 0..600; }',
+				'lane "Main" as main {}',
+				...Array.from(
+					{ length: n },
+					(_, i) => `event main ${i + 1} "Item" { origin ${origin}; };`,
+				),
+			].join("\n");
+		expect(estimateItemCount(build("span", 251))).toBe(251);
+		expect(estimateItemCount(build("manual", 251))).toBe(251);
+		expect(exceedsLargeDiagramThreshold(build("span", 251))).toBe(false);
+		expect(exceedsLargeDiagramThreshold(build("span", 501))).toBe(true);
+	});
+
 	it("still flags 501 real declarations with a span lane (#559)", () => {
 		const items = Array.from(
 			{ length: 501 },

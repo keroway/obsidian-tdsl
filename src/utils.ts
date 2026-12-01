@@ -556,10 +556,20 @@ export function estimateItemCount(source: string): number {
 	// 直前の語が `as` か項目キーワードなので計上しない（#559）。
 	// 線形1パスでトークン化し、直前トークンを覚えておく（後方 lookbehind の \s+ は避ける）。
 	const keywords = new Set(["event_range", "event", "span"]);
+	// `{ }` の中は項目プロパティの値（`origin span;` など）なので数えない（#561）。
 	let count = 0;
 	let prev = "";
+	let depth = 0;
 	for (const [token] of blanked.matchAll(/[\w$-]+|[;{}]/g)) {
-		if (keywords.has(token) && prev !== "as" && !keywords.has(prev)) count++;
+		if (token === "{") depth++;
+		else if (token === "}") depth = Math.max(0, depth - 1);
+		else if (
+			depth === 0 &&
+			keywords.has(token) &&
+			prev !== "as" &&
+			!keywords.has(prev)
+		)
+			count++;
 		prev = token;
 	}
 	return count;
