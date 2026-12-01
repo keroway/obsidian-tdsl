@@ -536,7 +536,10 @@ export function estimateItemCount(source: string): number {
 	const blanked = stripBlockComments(source, true).replace(/\/\/[^\n]*/g, (s) =>
 		" ".repeat(s.length),
 	);
-	const matches = blanked.match(/\b(?:event_range|event|span)\b/g);
+	// ハイフン付き識別子（`main-span` など）は分割せず、1語として除外する（#543）。
+	const matches = blanked.match(
+		/(?<![\w$-])(?:event_range|event|span)(?![\w$-])/g,
+	);
 	return matches ? matches.length : 0;
 }
 
