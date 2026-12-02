@@ -30,6 +30,18 @@ describe("createTooltipVisibility", () => {
 		expect(last()).toEqual({ item: "a", source: "focus" });
 	});
 
+	it("does not reopen an Escape-dismissed focus when another item's hover ends (#571)", () => {
+		const { v, last } = setup();
+		v.setFocus("a", true);
+		v.dismiss();
+		v.setPointer("b", true);
+		expect(last()).toEqual({ item: "b", source: "pointer" });
+		v.setPointer("b", false);
+		expect(last()).toBeNull();
+		v.setFocus("a", true);
+		expect(last()).toEqual({ item: "a", source: "focus" });
+	});
+
 	it("restores the focused item when the pointer leaves another item (#349)", () => {
 		const { v, last } = setup();
 		v.setFocus("a", true);
