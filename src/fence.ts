@@ -447,23 +447,59 @@ export function findTdslFenceAtCursor(
 
 /**
  * Whether text inserted at (`cursorLine`, `ch`) would land inside an existing
- * fenced code block of any language, where a new fence would close it early
- * (#575). Column 0 of the opening line and the end of the closing line are
- * outside the block; an unclosed block covers its whole extent.
+ * code block, where a new fence would break it: a fenced block of any language
+ * (#575) or an indented block (#582). Column 0 of the first line and the end of
+ * the last line are outside the block; an unclosed fence covers its whole
+ * extent.
  */
-export function isInsideFence(
+export function isInsideCodeBlock(
 	lines: readonly string[],
 	cursorLine: number,
 	ch: number,
 ): boolean {
-	for (const { openLine, closeLine, end } of scanFences(lines)) {
+	const indented = new Set<number>();
+	for (const { openLine, closeLine, end } of scanFences(lines, (i) =>
+		indented.add(i),
+	)) {
 		if (cursorLine < openLine || cursorLine >= end) continue;
 		if (cursorLine === openLine) return ch > 0;
 		if (cursorLine === closeLine) return ch < (lines[cursorLine] ?? "").length;
 		return true;
 	}
-	return false;
+	return isInsideIndentedCode(lines, indented, cursorLine, ch);
 }
+
+/** `indented` holds the non-blank indented code lines found by `scanFences`. */
+function isInsideIndentedCode(
+	lines: readonly string[],
+	indented: ReadonlySet<number>,
+	cursorLine: number,
+	ch: number,
+): boolean {
+	// Whether the nearest non-blank line in direction `step` is indented code.
+	const continues = (step: 1 | -1): boolean => {
+		let k = cursorLine + step;
+		while (
+			k >= 0 &&
+			k < lines.length &&
+			stripQuotes(lines[k] ?? "").trim() === ""
+		) {
+			k += step;
+		}
+		return indented.has(k);
+	};
+	if (!indented.has(cursorLine)) {
+		// A blank line between two code lines belongs to the block.
+		const blank = stripQuotes(lines[cursorLine] ?? "").trim() === "";
+		return blank && continues(-1) && continues(1);
+	}
+	if (ch === 0) return continues(-1);
+	if (ch === (lines[cursorLine] ?? "").length) return continues(1);
+	return true;
+}
+
+/** An ATX heading line; unlike a paragraph, indented code may directly follow it. */
+const ATX_HEADING_RE = /^ {0,3}#{1,6}(?:[ \t]|$)/;
 
 interface ScannedFence {
 	openLine: number;
@@ -724,13 +760,42 @@ function frontmatterEnd(lines: readonly string[]): number {
 	return 0;
 }
 
+const THEMATIC_BREAK_RE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const SETEXT_UNDERLINE_RE = /^ {0,3}(?:=+|-+)[ \t]*$/;
+/** A list marker followed by 5+ spaces: the item starts with indented code. */
+const LIST_CODE_HEAD_RE = /^([ \t]*(?:[-*+]|\d{1,9}[.)])) {5,}\S/;
+
+/**
+ * Whether indented code may start on line `index` although no blank line
+ * precedes it: after a blank quoted line, a heading, a thematic break, or when
+ * the line opens a new blockquote (#582).
+ */
+function startsAfterBlock(lines: readonly string[], index: number): boolean {
+	if (index === 0) return false;
+	const raw = lines[index - 1] ?? "";
+	if (quoteDepth(lines[index] ?? "") > quoteDepth(raw)) return true;
+	const previous = stripQuotes(raw);
+	if (previous.trim() === "") return true;
+	if (ATX_HEADING_RE.test(previous) || THEMATIC_BREAK_RE.test(previous)) {
+		return true;
+	}
+	// A setext underline needs heading text above it.
+	return (
+		SETEXT_UNDERLINE_RE.test(previous) &&
+		stripQuotes(lines[index - 2] ?? "").trim() !== ""
+	);
+}
+
 /**
  * Yields every fenced code block outside HTML comments and raw HTML blocks, in
  * document order. A fence marker inside a `<!-- ... -->` comment is hidden
  * text, not a code block, so it is skipped (#434). Comment markers inside a
  * fence body are literal code and never reach `advanceCommentState`.
  */
-function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
+function* scanFences(
+	lines: readonly string[],
+	onIndentedCode?: (line: number) => void,
+): Generator<ScannedFence> {
 	let state: InlineState = { comment: false, span: 0 };
 	let rawHtmlTag: string | null = null;
 	let rawHtmlDepth = 0;
@@ -746,6 +811,8 @@ function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
 	let obsidianComment = false;
 	let prevBlank = true;
 	let prevCode = false;
+	// Indent that continues code opened on a list marker line, or 0.
+	let listCodeColumn = 0;
 	// True while the previous line was paragraph text (type 7 HTML cannot
 	// interrupt it).
 	let inParagraph = false;
@@ -824,7 +891,8 @@ function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
 				// scanning after it.
 				i = end - 1;
 				state = { comment: false, span: 0 };
-				prevBlank = false;
+				// Indented code may directly follow a fenced block (#582).
+				prevBlank = true;
 				prevCode = false;
 				inParagraph = false;
 				continue;
@@ -858,16 +926,35 @@ function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
 			// Inside a blockquote the container is removed first, so the text after
 			// the `>` markers gets the same treatment outside a quoted list item
 			// (#502).
-			const depth = quoteDepth(line);
+			// A `>` indented 4+ columns outside a list is code text, not a quote.
+			const depth =
+				leadingColumns(line) >= 4 && isUnquotedIndentedCode(lines, i)
+					? 0
+					: quoteDepth(line);
+			const listCode = LIST_CODE_HEAD_RE.exec(stripQuotes(line));
+			const continuesListCode =
+				listCodeColumn > 0 &&
+				leadingColumns(stripQuotes(line)) >= listCodeColumn;
+			if (listCode) {
+				// Content starts one column after the marker; code 4 columns further.
+				listCodeColumn = textColumns(listCode[1] ?? "") + 5;
+			} else if (!continuesListCode) {
+				listCodeColumn = 0;
+			}
 			const indentedCode: boolean =
-				(prevBlank || prevCode) &&
-				(depth === 0
-					? isUnquotedIndentedCode(lines, i)
-					: isQuotedIndentedCode(lines, i, depth));
+				listCode !== null ||
+				continuesListCode ||
+				((prevBlank || prevCode || startsAfterBlock(lines, i)) &&
+					(depth === 0
+						? isUnquotedIndentedCode(lines, i)
+						: isQuotedIndentedCode(lines, i, depth)));
 			prevBlank = false;
 			prevCode = indentedCode;
 			inParagraph = !indentedCode;
-			if (indentedCode) continue;
+			if (indentedCode) {
+				onIndentedCode?.(i);
+				continue;
+			}
 		} else {
 			prevBlank = false;
 			prevCode = false;

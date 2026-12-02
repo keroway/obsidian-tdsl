@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Templates** — `Insert timeline template` no longer splits an indented code block: with the cursor inside one, nothing is inserted ([#582](https://github.com/keroway/obsidian-tdsl/issues/582))
 - **Diagnostics** — rejected clipboard writes (Copy SVG / Copy standalone HTML / Copy PNG) log the original exception to the console ([#579](https://github.com/keroway/obsidian-tdsl/issues/579))
 - **Directives** — a `//!` that follows U+2028 / U+2029 inside a line comment is no longer applied or warned about as a render directive ([#576](https://github.com/keroway/obsidian-tdsl/issues/576))
 - **Templates** — `Insert timeline template` no longer breaks an existing code block: with the cursor inside one, nothing is inserted and a notice asks you to move outside it ([#575](https://github.com/keroway/obsidian-tdsl/issues/575))
