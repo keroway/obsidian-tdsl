@@ -808,6 +808,21 @@ function startsAfterBlock(lines: readonly string[], index: number): boolean {
 }
 
 /**
+ * Whether inserting a block at (`line`, `ch`) would land in the YAML
+ * frontmatter and corrupt it (#589). The end of the closing line is outside:
+ * the inserted block starts on a new line there.
+ */
+export function isInsideFrontmatter(
+	lines: readonly string[],
+	line: number,
+	ch: number,
+): boolean {
+	const end = frontmatterEnd(lines);
+	if (line >= end) return false;
+	return line < end - 1 || ch < (lines[line] ?? "").trimEnd().length;
+}
+
+/**
  * Yields every fenced code block outside HTML comments and raw HTML blocks, in
  * document order. A fence marker inside a `<!-- ... -->` comment is hidden
  * text, not a code block, so it is skipped (#434). Comment markers inside a

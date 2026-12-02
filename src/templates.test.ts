@@ -188,6 +188,29 @@ describe("renderTemplateInsertion", () => {
 		expect(insertionAt(doc, line, ch)).not.toBeNull();
 	});
 
+	// #589: a snippet inside frontmatter breaks the note's YAML.
+	const note = ["---", "title: Demo", "---", "", "text"];
+
+	it.each([
+		["before the opening line", note, 0, 0],
+		["at the end of the opening line", note, 0, 3],
+		["at the end of a property line", note, 1, 11],
+		["at the start of the closing line", note, 2, 0],
+		["in the middle of the closing line", note, 2, 1],
+		["inside frontmatter closed by `...`", ["---", "a: 1", "..."], 1, 4],
+	])("refuses to insert %s of frontmatter", (_name, doc, line, ch) => {
+		expect(insertionAt(doc, line, ch)).toBeNull();
+	});
+
+	it.each([
+		["at the end of the closing line", note, 2, 3],
+		["on the blank line after frontmatter", note, 3, 0],
+		["into the body", note, 4, 4],
+		["after an unclosed leading ---", ["---", "text"], 1, 4],
+	])("inserts %s", (_name, doc, line, ch) => {
+		expect(insertionAt(doc, line, ch)).not.toBeNull();
+	});
+
 	it("inserts the bare snippet at the start of a line", () => {
 		expect(renderTemplateInsertion(t, editorAt("before after", 0))).toBe(
 			renderTemplateSnippet(t),
