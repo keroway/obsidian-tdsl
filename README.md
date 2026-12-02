@@ -171,7 +171,7 @@ span main 1603..1868 "Edo period" {
 | `link` | `http://` or `https://` URL | shown as a line in the tooltip — **not clickable**; the renderer emits no `<a>` element. Any other scheme is a compile error |
 | `color` | `#RGB` / `#RGBA` / `#RRGGBB` / `#RRGGBBAA`, or a plain CSS colour keyword | overrides the item's fill, taking precedence over the lane colour and `color_map`. Other values (e.g. `rgb()`, `url()`) are rejected |
 | `source` | bare identifier such as `wikidata:Q42` (a quoted string is a syntax error) | source or provenance note. In the SVG renderer this appears as text in the tooltip / accessible label; it does **not** become a clickable link |
-| `origin` | string | describes where the item came from (e.g. `manual` vs `import`) |
+| `origin` | bare identifier such as `manual` or `import` (a quoted string is a syntax error) | describes where the item came from, e.g. `origin manual;` |
 
 `note` and `link` are surfaced through the item's `<title>`, `aria-label` and
 `data-tdsl-tooltip` attributes, so they show up as a native browser tooltip on
