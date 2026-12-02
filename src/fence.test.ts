@@ -1070,6 +1070,41 @@ describe("lone-tag HTML block directly after an ATX heading (#583)", () => {
 	});
 });
 
+describe("lone-tag HTML block after a thematic break or setext heading (#597)", () => {
+	const body = ["<span>", "~~~tdsl", "timeline {}", "~~~", "</span>"];
+	const tail = ["", "~~~tdsl", "timeline {}", "~~~"];
+
+	it.each([
+		[["Heading", "==="]],
+		[["Heading", "---"]],
+		[["Heading", "-"]],
+		[["Paragraph", "", "***"]],
+		[["Paragraph", "***"]],
+		[["Paragraph", "_ _ _"]],
+		[["> Heading", "> ==="]],
+		[["- Heading", "  ==="]],
+		[["- item", "- - -"]],
+	])("detects only the later fence after %j", (head) => {
+		const quote = head[0]?.startsWith(">") ? "> " : "";
+		const html = body.map((line) => quote + line);
+		const openLine = head.length + html.length + 1;
+		expect(listTdslFenceRanges([...head, ...html, ...tail])).toEqual([
+			{ openLine, closeLine: openLine + 2, prefix: "" },
+		]);
+	});
+
+	it.each([
+		[["==="]],
+		[["Paragraph", "", "==="]],
+		[["> Paragraph", "==="]],
+		[["- item", "==="]],
+	])("keeps the paragraph open after %j", (head) => {
+		expect(listTdslFenceRanges([...head, ...body])).toEqual([
+			{ openLine: head.length + 1, closeLine: head.length + 3, prefix: "" },
+		]);
+	});
+});
+
 describe("fence inside a processing instruction / CDATA is not a code block (#468)", () => {
 	const body = ["~~~tdsl", "timeline {}", "~~~"];
 	const cases: [string, string, string][] = [
