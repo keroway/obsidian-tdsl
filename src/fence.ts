@@ -55,8 +55,13 @@ interface Fence {
 	char: string;
 	/** Number of marker characters; a close fence needs at least as many. */
 	length: number;
-	/** Info string after the marker, trimmed. Empty on a close fence. */
+	/** Info string after the marker, trimmed. */
 	info: string;
+	/**
+	 * Only spaces/tabs follow the marker, as a close fence requires. `info` alone
+	 * cannot tell: `trim()` also drops U+00A0, which is body text (#598).
+	 */
+	bare: boolean;
 }
 
 /** Display width of `text` from column 0; a tab advances to the next multiple of 4. */
@@ -102,6 +107,7 @@ function parseFence(line: string): Fence | null {
 		char: marker[0] ?? "",
 		length: marker.length,
 		info,
+		bare: /^[ \t\r]*$/.test(m[5] ?? ""),
 	};
 }
 
@@ -159,7 +165,7 @@ function closes(
 ): boolean {
 	return (
 		!candidate.listMarker &&
-		candidate.info === "" &&
+		candidate.bare &&
 		samePrefixContainer(open, candidate, topLevel, listIndent, quoted) &&
 		candidate.char === open.char &&
 		candidate.length >= open.length

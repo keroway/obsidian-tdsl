@@ -1646,3 +1646,20 @@ describe("body marker 4+ columns past the container content column (#588)", () =
 		expect(listTdslFenceRanges(lines)).toEqual([]);
 	});
 });
+
+describe("close fence followed by non-ASCII whitespace (#598)", () => {
+	it.each([
+		["U+00A0", " "],
+		["U+3000", "　"],
+		["a space then U+00A0", "  "],
+	])("keeps a marker followed by %s as body text", (_, tail) => {
+		const lines = ["~~~tdsl", "body", `~~~${tail}`, "continued", "~~~"];
+		expect(listTdslFenceRanges(lines)).toMatchObject([{ closeLine: 4 }]);
+		expect(findTdslFenceAtCursor(lines, 3).status).toBe("found");
+	});
+
+	it("closes a marker followed by spaces and tabs", () => {
+		const lines = ["~~~tdsl", "body", "~~~ \t "];
+		expect(listTdslFenceRanges(lines)).toMatchObject([{ closeLine: 2 }]);
+	});
+});
