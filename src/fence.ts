@@ -177,6 +177,29 @@ const LIST_ITEM_HEAD_RE = /^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+/;
 /** Like `LIST_ITEM_HEAD_RE`, but spans every marker on the line (`- - `, #523). */
 const NESTED_LIST_HEAD_RE = /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+/;
 
+/** A list marker followed by 5+ spaces: the item starts with indented code. */
+const LIST_CODE_HEAD_RE =
+	/^([ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*?(?:[-*+]|\d{1,9}[.)])) {5,}\S/;
+
+/**
+ * `LIST_CODE_HEAD_RE` behind any chain of quote and list markers
+ * (`- > -     ~~~`).
+ */
+const NESTED_LIST_CODE_RE =
+	/^(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t])))*?[ \t]*(?:[-*+]|\d{1,9}[.)]) {5,}\S/;
+
+/**
+ * Content column of the innermost list item opened on `text`, or null when the
+ * line opens none. With 5+ spaces after the marker the content starts one
+ * column after it and the rest is indented code (#596).
+ */
+function listContentColumn(text: string): number | null {
+	const code = LIST_CODE_HEAD_RE.exec(text);
+	if (code) return textColumns(code[1] ?? "") + 1;
+	const head = NESTED_LIST_HEAD_RE.exec(text);
+	return head ? textColumns(head[0]) : null;
+}
+
 /** Removes leading blockquote markers (and one optional space after each). */
 function stripQuotes(line: string): string {
 	return line.replace(/^(?:[ \t]*>[ \t]?)+/, "");
@@ -221,8 +244,8 @@ function enclosingListColumn(
 		if (line.trim() === "") continue;
 		if (leadingColumns(line) < indent) {
 			// `- - item`: the innermost item's content column counts (#525).
-			const head = NESTED_LIST_HEAD_RE.exec(line);
-			if (head) return textColumns(head[0]);
+			const column = listContentColumn(line);
+			if (column !== null) return column;
 			// A bare marker (`-` alone): content starts one column after it.
 			return LIST_MARKER_RE.test(line) ? textColumns(line.trimEnd()) + 1 : 0;
 		}
@@ -261,8 +284,7 @@ function quotedContinuationIndent(
 		if (text.trim() === "") continue;
 		if (leadingColumns(text) < indent) {
 			if (!LIST_MARKER_RE.test(text)) return 0;
-			const head = NESTED_LIST_HEAD_RE.exec(text);
-			return head ? textColumns(head[0]) : textColumns(text.trimEnd()) + 1;
+			return listContentColumn(text) ?? textColumns(text.trimEnd()) + 1;
 		}
 	}
 	return 0;
@@ -289,6 +311,8 @@ function parseOpenFence(lines: readonly string[], index: number): Fence | null {
 	const line = lines[index] ?? "";
 	const open = parseFence(line);
 	if (!open) return null;
+	// `-     ~~~`: the item starts with indented code, not a fence (#596).
+	if (NESTED_LIST_CODE_RE.test(line)) return null;
 	if (quoteDepth(line) === 0 && isUnquotedIndentedCode(lines, index)) {
 		return null;
 	}
@@ -783,9 +807,6 @@ function frontmatterEnd(lines: readonly string[]): number {
 
 const THEMATIC_BREAK_RE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
 const SETEXT_UNDERLINE_RE = /^ {0,3}(?:=+|-+)[ \t]*$/;
-/** A list marker followed by 5+ spaces: the item starts with indented code. */
-const LIST_CODE_HEAD_RE = /^([ \t]*(?:[-*+]|\d{1,9}[.)])) {5,}\S/;
-
 /**
  * Whether indented code may start on line `index` although no blank line
  * precedes it: after a blank quoted line, a heading, a thematic break, or when
