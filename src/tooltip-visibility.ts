@@ -44,9 +44,12 @@ export function createTooltipVisibility<T>(
 	let pointer: T | null = null;
 	let focus: T | null = null;
 	let pending: unknown = null;
+	// Escape closed the focused item's tooltip; it stays closed until a new focus (#571).
+	let focusDismissed = false;
 	const update = () => {
 		if (pointer !== null) onChange({ item: pointer, source: "pointer" });
-		else if (focus !== null) onChange({ item: focus, source: "focus" });
+		else if (focus !== null && !focusDismissed)
+			onChange({ item: focus, source: "focus" });
 		else onChange(null);
 	};
 	const cancelRelease = () => {
@@ -77,9 +80,13 @@ export function createTooltipVisibility<T>(
 			update();
 		},
 		setFocus(item, active) {
-			if (active) focus = item;
-			else if (focus === item) focus = null;
-			else return;
+			if (active) {
+				focus = item;
+				focusDismissed = false;
+			} else if (focus === item) {
+				focus = null;
+				focusDismissed = false;
+			} else return;
 			update();
 		},
 		setTooltipHover(active) {
@@ -92,6 +99,7 @@ export function createTooltipVisibility<T>(
 		dismiss() {
 			cancelRelease();
 			pointer = null;
+			focusDismissed = focus !== null;
 			onChange(null);
 		},
 	};
