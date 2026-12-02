@@ -1282,7 +1282,7 @@ class TemplateSuggestModal extends SuggestModal<TimelineTemplate> {
 		const text = renderTemplateInsertion(template, this.editor);
 		if (text === null) {
 			new Notice(
-				"Timeline DSL: the cursor is inside a code block or the frontmatter. Move it into the note body and try again.",
+				"Timeline DSL: the cursor is inside a code block, comment, HTML block or the frontmatter. Move it into the note body and try again.",
 			);
 			return;
 		}

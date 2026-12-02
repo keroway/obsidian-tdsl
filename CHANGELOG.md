@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Templates** — `Insert timeline template` no longer inserts a fence inside a comment or raw HTML block, where it would not be detected; a notice asks you to move into the body ([#592](https://github.com/keroway/obsidian-tdsl/issues/592))
 - **Templates** — `Insert timeline template` no longer breaks a note's YAML frontmatter: with the cursor inside it, nothing is inserted and a notice asks you to move into the body ([#589](https://github.com/keroway/obsidian-tdsl/issues/589))
 - **Fence detection** — a `tdsl` fence inside a block quote or list no longer ends at a body marker indented 4+ columns past the container's content ([#588](https://github.com/keroway/obsidian-tdsl/issues/588))
 - **Fence detection** — a `tdsl` fence inside a lone-tag HTML block (such as `<span>`) that directly follows a `#` heading is no longer detected ([#583](https://github.com/keroway/obsidian-tdsl/issues/583))
