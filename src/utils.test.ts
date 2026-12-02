@@ -1621,6 +1621,13 @@ describe("planFenceTransform", () => {
 		});
 	});
 
+	it("does not replace list-marker indented code, only a real fence (#596)", () => {
+		const code = ["-     ~~~tdsl", "      timeline {}", "      ~~~"];
+		expect(planFenceTransform(code, 1, upper, "format").kind).toBe("error");
+		const fenced = ["- ~~~tdsl", "  timeline {}", "  ~~~"];
+		expect(planFenceTransform(fenced, 1, upper, "format").kind).toBe("replace");
+	});
+
 	it("turns a thrown transform into a labelled error message", () => {
 		const throwing = () => {
 			// The WASM entry points throw a bare string, not an Error.

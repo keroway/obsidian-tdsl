@@ -705,6 +705,37 @@ describe("indented code block inside a list item is not a fence (#519)", () => {
 	});
 });
 
+describe("indented code starting on a list marker line is not a fence (#596)", () => {
+	it.each(["-", "1.", "- -", "> -"])(
+		"ignores a fence 5 spaces after %s",
+		(marker) => {
+			const quote = marker.startsWith(">") ? "> " : "";
+			const column = marker.length - quote.length + 5;
+			const body = `${quote}${" ".repeat(column)}`;
+			const lines = [
+				`${marker}     ~~~tdsl`,
+				`${body}timeline {}`,
+				`${body}~~~`,
+			];
+			expect(listTdslFenceRanges(lines)).toEqual([]);
+			expect(findTdslFenceAtCursor(lines, 1)).toEqual({
+				status: "not-in-block",
+			});
+		},
+	);
+
+	it("still detects a fence 1 space after the marker", () => {
+		const lines = ["- ~~~tdsl", "  timeline {}", "  ~~~"];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+		expect(findTdslFenceAtCursor(lines, 1).status).toBe("found");
+	});
+
+	it("still detects a later fence at the item's content column", () => {
+		const lines = ["-     code", "", "  ~~~tdsl", "  timeline {}", "  ~~~"];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+	});
+});
+
 describe("indented code block inside a blockquote is not a fence (#489)", () => {
 	it("ignores a quoted fence indented 4+ columns after the quote marker", () => {
 		const lines = [
