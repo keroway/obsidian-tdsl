@@ -1577,6 +1577,22 @@ describe("body marker 4+ columns past the container content column (#588)", () =
 		expect(findTdslFenceAtCursor(lines, openLine + 4).status).toBe("found");
 	});
 
+	it("keeps the marker as body text in a quote opened after a list marker", () => {
+		const lines = [
+			"- >    ~~~tdsl",
+			"  >    body",
+			"  >     ~~~",
+			"  >    continued",
+			"  > ~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toMatchObject([{ closeLine: 4 }]);
+	});
+
+	it("closes a fence in a list nested in a quote after a list marker", () => {
+		const lines = ["- > - ~~~tdsl", "  >   body", "  >      ~~~"];
+		expect(listTdslFenceRanges(lines)).toMatchObject([{ closeLine: 2 }]);
+	});
+
 	it("closes 3 columns past a quoted list item's content column", () => {
 		const lines = ["> - item", ">   ~~~tdsl", ">   body", ">      ~~~"];
 		expect(listTdslFenceRanges(lines)).toMatchObject([{ closeLine: 3 }]);

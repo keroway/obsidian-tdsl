@@ -368,6 +368,16 @@ function findClose(
 			);
 		}
 	}
+	// Content column inside the quote holding the fence, or null when unquoted.
+	// With a quote opened after a list marker (`- > ~~~`), only a list nested in
+	// that innermost quote (`- > - ~~~`) shifts it.
+	let quotedColumn: number | null = depth > 0 ? quotedListIndent : null;
+	if (open.quoteAfterList) {
+		const inner = stripQuotes(
+			stripQuotes(lines[openLine] ?? "").replace(NESTED_LIST_HEAD_RE, ""),
+		);
+		quotedColumn = textColumns(NESTED_LIST_HEAD_RE.exec(inner)?.[0] ?? "");
+	}
 	for (let j = openLine + 1; j < lines.length; j++) {
 		const line = lines[j] ?? "";
 		if (depth > 0 && quoteDepth(line) < depth) {
@@ -401,12 +411,9 @@ function findClose(
 				candidate,
 				topLevel,
 				listIndent,
-				depth > 0
-					? {
-							indent: leadingColumns(stripQuotes(line)),
-							column: quotedListIndent,
-						}
-					: undefined,
+				quotedColumn === null
+					? undefined
+					: { indent: leadingColumns(stripQuotes(line)), column: quotedColumn },
 			)
 		) {
 			return { closeLine: j, end: j + 1 };
