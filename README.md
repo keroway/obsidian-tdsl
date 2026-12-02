@@ -206,7 +206,7 @@ Unknown keys and invalid values are ignored (the default is used), and a warning
 | `events` | `on` / `off` | show labels next to `event` / `event_range` items |
 | `table` | `on` / `off` | render the accompanying item-listing table (drawn natively in the SVG) |
 | `legend` | `on` / `off` | render a static legend panel showing lane and tag colors |
-| `lane_height` | positive integer | vertical pixels per lane. Omit (or `0`) for the renderer default (60 px). |
+| `lane_height` | positive integer, or `0` | vertical pixels per lane. Omit to inherit the **Default lane height** setting; an explicit `0` selects the renderer default (60 px) even when the setting has a value. |
 
 The timeline renders at its natural size; if it is wider than the note column it
 scrolls horizontally rather than shrinking (which would make labels unreadable).
