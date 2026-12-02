@@ -26,6 +26,29 @@ describe("rerenderMarkdownPreviewView", () => {
 		expect(rerender).not.toHaveBeenCalled();
 	});
 
+	it("returns false instead of throwing when rerender throws (#565)", () => {
+		const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+		const second = vi.fn();
+		const failing = {
+			getViewType: () => "markdown",
+			previewMode: {
+				rerender: () => {
+					throw new Error("rerender failed");
+				},
+			},
+		};
+		const ok = {
+			getViewType: () => "markdown",
+			previewMode: { rerender: second },
+		};
+
+		const results = [failing, ok].map((v) => rerenderMarkdownPreviewView(v));
+
+		expect(results).toEqual([false, true]);
+		expect(second).toHaveBeenCalledWith(true);
+		spy.mockRestore();
+	});
+
 	it("ignores Markdown views that do not expose previewMode", () => {
 		expect(rerenderMarkdownPreviewView({ getViewType: () => "markdown" })).toBe(
 			false,
