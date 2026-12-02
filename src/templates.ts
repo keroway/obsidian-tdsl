@@ -10,7 +10,7 @@
  * `span` / `event` / `event_range` take a trailing `;` after their block, and
  * `lane` / `group` declarations take none.
  */
-import { isInsideCodeBlock } from "./fence";
+import { isInsideCodeBlock, isInsideFrontmatter } from "./fence";
 
 export interface TimelineTemplate {
 	/** Stable key used in tests; not shown to the user. */
@@ -152,14 +152,17 @@ export function renderTemplateSnippet(template: TimelineTemplate): string {
  * line instead of gluing it onto the existing text.
  *
  * Returns `null` when the cursor is inside an existing code block: the
- * snippet's closing fence would end that block early (#575).
+ * snippet's closing fence would end that block early (#575). Also `null` inside
+ * YAML frontmatter, where the snippet would break the note's metadata (#589).
  */
 export function renderTemplateInsertion(
 	template: TimelineTemplate,
 	editor: CursorLineSource,
 ): string | null {
 	const { line, ch } = editor.getCursor();
-	if (isInsideCodeBlock(editor.getValue().split("\n"), line, ch)) return null;
+	const lines = editor.getValue().split("\n");
+	if (isInsideFrontmatter(lines, line, ch)) return null;
+	if (isInsideCodeBlock(lines, line, ch)) return null;
 	const snippet = renderTemplateSnippet(template);
 	return editor.getLine(line).slice(0, ch).length > 0
 		? `\n${snippet}`
