@@ -1,3 +1,5 @@
+import { logError } from "./log-error";
+
 /** Browser clipboard surface used by copy actions. */
 export interface TextClipboard {
 	writeText(text: string): Promise<void>;
@@ -20,7 +22,8 @@ export async function copyTextToClipboard(
 	try {
 		await clipboard.writeText(text);
 		return "copied";
-	} catch {
+	} catch (error) {
+		logError("clipboard text write", error);
 		return "failed";
 	}
 }
@@ -53,7 +56,8 @@ export async function copyImageToClipboard(
 	try {
 		await clipboard.write([new ClipboardItemCtor({ [mimeType]: blob })]);
 		return "copied";
-	} catch {
+	} catch (error) {
+		logError("clipboard image write", error);
 		return "failed";
 	}
 }

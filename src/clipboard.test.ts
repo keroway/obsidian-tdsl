@@ -1,5 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { copyImageToClipboard, copyTextToClipboard } from "./clipboard";
+
+let consoleError: ReturnType<typeof vi.spyOn>;
+
+beforeEach(() => {
+	consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+});
+
+afterEach(() => {
+	consoleError.mockRestore();
+});
 
 describe("copyTextToClipboard", () => {
 	it("writes the complete text through the Clipboard API", async () => {
@@ -14,9 +24,14 @@ describe("copyTextToClipboard", () => {
 	});
 
 	it("handles rejected clipboard writes without throwing", async () => {
-		const writeText = vi.fn().mockRejectedValue(new Error("denied"));
+		const error = new Error("denied");
+		const writeText = vi.fn().mockRejectedValue(error);
 
 		expect(await copyTextToClipboard("<svg />", { writeText })).toBe("failed");
+		// Exact arguments: the copied content must not reach the log.
+		expect(consoleError.mock.calls).toEqual([
+			["Timeline DSL: clipboard text write failed.", error],
+		]);
 	});
 });
 
@@ -67,7 +82,8 @@ describe("copyImageToClipboard", () => {
 	});
 
 	it("handles rejected clipboard writes without throwing", async () => {
-		const write = vi.fn().mockRejectedValue(new Error("denied"));
+		const error = new Error("denied");
+		const write = vi.fn().mockRejectedValue(error);
 
 		expect(
 			await copyImageToClipboard(
@@ -77,5 +93,8 @@ describe("copyImageToClipboard", () => {
 				ClipboardItemCtor,
 			),
 		).toBe("failed");
+		expect(consoleError.mock.calls).toEqual([
+			["Timeline DSL: clipboard image write failed.", error],
+		]);
 	});
 });
