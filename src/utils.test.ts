@@ -4,6 +4,7 @@ import {
 	commitScaleInput,
 	DEFAULT_SETTINGS,
 	debounce,
+	diagnosticParts,
 	ensureTrailingNewline,
 	estimateItemCount,
 	exceedsLargeDiagramThreshold,
@@ -22,6 +23,7 @@ import {
 	parseRenderDirectives,
 	parseScaleSetting,
 	planFenceTransform,
+	resolveEditorColumn,
 	resolveEditorLine,
 	resolveRenderOptions,
 	resolveUniqueVaultPath,
@@ -52,6 +54,58 @@ describe("resolveEditorLine", () => {
 	it("returns null for a diagnostic with no position", () => {
 		expect(resolveEditorLine(10, 0)).toBeNull();
 		expect(resolveEditorLine(10, -1)).toBeNull();
+	});
+});
+
+describe("resolveEditorColumn", () => {
+	const src = 'timeline "Demo" { unit year range 0..10; }';
+
+	it("converts a 1-based column to a 0-based ch", () => {
+		expect(resolveEditorColumn(src, src, 1, 19)).toBe(18);
+	});
+
+	it("adds the quote / list prefix in front of the block line", () => {
+		expect(resolveEditorColumn(`> ${src}`, src, 1, 19)).toBe(20);
+		expect(resolveEditorColumn(`  ${src}`, src, 1, 1)).toBe(2);
+	});
+
+	it("stays at the line start without a usable column", () => {
+		expect(resolveEditorColumn(src, src, 1, undefined)).toBe(0);
+		expect(resolveEditorColumn(src, src, 1, 0)).toBe(0);
+		expect(resolveEditorColumn(src, src, 1, Number.NaN)).toBe(0);
+	});
+
+	it("stays at the line start when the prefix cannot be established", () => {
+		expect(resolveEditorColumn("something else", src, 1, 5)).toBe(0);
+	});
+
+	it("reads the requested block line of a multi-line source", () => {
+		expect(resolveEditorColumn("> bb cc", "aa\nbb cc", 2, 4)).toBe(5);
+	});
+
+	it("counts BMP multibyte text per character (WASM: col 18 for the JA title)", () => {
+		const ja = 'timeline "日本語" { unit year range 0..10; }';
+		expect(resolveEditorColumn(ja, ja, 1, 18)).toBe(17);
+	});
+
+	it("converts a code point column to UTF-16 units after an astral character", () => {
+		const emoji = 'timeline "😀" { x }';
+		// col 14 is "{" counted in code points (index 13); the emoji takes 2
+		// UTF-16 units, so its editor index is 14.
+		expect(emoji.indexOf("{")).toBe(14);
+		expect(resolveEditorColumn(emoji, emoji, 1, 14)).toBe(14);
+	});
+
+	it("clamps a column past the end of the line", () => {
+		expect(resolveEditorColumn(src, src, 1, 999)).toBe(src.length);
+	});
+});
+
+describe("diagnosticParts", () => {
+	it("carries the column through", () => {
+		expect(
+			diagnosticParts({ severity: "error", message: "m", line: 1, col: 19 }),
+		).toEqual({ prefix: "", line: 1, text: "m", col: 19 });
 	});
 });
 
