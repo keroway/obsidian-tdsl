@@ -111,11 +111,44 @@ describe("renderTemplateInsertion", () => {
 	const editorAt = (line: string, ch: number) => ({
 		getCursor: () => ({ line: 0, ch }),
 		getLine: () => line,
+		getValue: () => line,
 	});
 	const insert = (line: string, ch: number) => {
 		const text = renderTemplateInsertion(t, editorAt(line, ch));
 		return (line.slice(0, ch) + text + line.slice(ch)).split("\n");
 	};
+	const insertionAt = (doc: string[], line: number, ch: number) =>
+		renderTemplateInsertion(t, {
+			getCursor: () => ({ line, ch }),
+			getLine: (n) => doc[n] ?? "",
+			getValue: () => doc.join("\n"),
+		});
+
+	const block = ["text", "```tdsl", "", 'lane "Main" as main {}', "```", ""];
+
+	it.each([
+		["a body line", 2, 0],
+		["the opening line after column 0", 1, 7],
+		["the start of the closing line", 4, 0],
+		["the middle of the closing line", 4, 1],
+	])("refuses to insert at %s of an existing block", (_name, line, ch) => {
+		expect(insertionAt(block, line, ch)).toBeNull();
+	});
+
+	it.each([
+		["before the block", 0, 0],
+		["at column 0 of the opening line", 1, 0],
+		["at the end of the closing line", 4, 3],
+		["after the block", 5, 0],
+	])("inserts %s", (_name, line, ch) => {
+		expect(insertionAt(block, line, ch)).not.toBeNull();
+	});
+
+	it("refuses to insert inside unclosed, other-language and callout blocks", () => {
+		expect(insertionAt(["```tdsl", ""], 1, 0)).toBeNull();
+		expect(insertionAt(["~~~js", "", "~~~"], 1, 0)).toBeNull();
+		expect(insertionAt(["> ```tdsl", "> ", "> ```"], 1, 2)).toBeNull();
+	});
 
 	it("inserts the bare snippet at the start of a line", () => {
 		expect(renderTemplateInsertion(t, editorAt("before after", 0))).toBe(

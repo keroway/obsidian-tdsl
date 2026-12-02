@@ -107,7 +107,9 @@ import mainSource from "./main.ts?raw";
 // via attachUnknownLaneLines() (utils.ts); main.ts only adds the import and call.
 // Raised by 5 (issue #566): diagnostic jumps land on the reported column via
 // resolveEditorColumn() (utils.ts); main.ts only passes col through and calls it.
-const MAIN_TS_LINE_BUDGET = 1351;
+// Raised by 4 (issue #575): the template picker shows a Notice instead of
+// inserting inside a code block; the rule itself is isInsideFence() (fence.ts).
+const MAIN_TS_LINE_BUDGET = 1355;
 
 describe("src/main.ts size budget", () => {
 	const lineCount = mainSource.split("\n").length - 1;
