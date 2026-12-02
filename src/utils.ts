@@ -660,10 +660,34 @@ export interface DiagnosticParts {
 	line: number;
 	/** The message, plus any trailing badge. */
 	text: string;
+	/** 1-based column within the block line; absent or `<= 0` means line start. */
+	col?: number;
 }
 
 export function diagnosticParts(e: Diagnostic): DiagnosticParts {
-	return { prefix: "", line: e.line, text: e.message };
+	return { prefix: "", line: e.line, text: e.message, col: e.col };
+}
+
+/**
+ * Maps a diagnostic's 1-based column onto a 0-based editor `ch`.
+ *
+ * `sourceLine` is the block line as the compiler saw it; `editorLine` is the
+ * same line in the note, which may carry a quote / list prefix (`> `, `  `)
+ * that the block body does not. The prefix is the part of `editorLine` in
+ * front of `sourceLine`. When the editor line does not end with the source
+ * line the prefix cannot be established, so the cursor stays at the line start.
+ */
+export function resolveEditorColumn(
+	editorLine: string,
+	source: string,
+	blockLine: number,
+	col: number | undefined,
+): number {
+	if (col === undefined || !Number.isFinite(col) || col <= 0) return 0;
+	const sourceLine = source.split(/\r?\n/)[blockLine - 1] ?? "";
+	if (!editorLine.endsWith(sourceLine)) return 0;
+	const prefix = editorLine.length - sourceLine.length;
+	return prefix + Math.min(col - 1, sourceLine.length);
 }
 
 /**

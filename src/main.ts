@@ -85,6 +85,7 @@ import {
 	parseLintIssues,
 	parseRenderDirectives,
 	planFenceTransform,
+	resolveEditorColumn,
 	resolveEditorLine,
 	resolveRenderOptions,
 	resolveUniqueVaultPath,
@@ -528,7 +529,7 @@ class TdslPreview extends MarkdownRenderChild {
 	 * the same rendered block can sit in a background pane or an embed, and
 	 * jumping the *other* note's cursor would be worse than doing nothing.
 	 */
-	private jumpToBlockLine(blockLine: number): void {
+	private jumpToBlockLine(blockLine: number, col?: number): void {
 		const section = this.ctx.getSectionInfo(this.containerEl);
 		if (!section) return;
 
@@ -538,7 +539,9 @@ class TdslPreview extends MarkdownRenderChild {
 		const view = this.app.workspace.getActiveViewOfType(MarkdownView);
 		if (!view || view.file?.path !== this.ctx.sourcePath) return;
 
-		const pos = { line, ch: 0 };
+		const editorLine = view.editor.getLine(line) ?? "";
+		const ch = resolveEditorColumn(editorLine, this.source, blockLine, col);
+		const pos = { line, ch };
 		view.editor.setCursor(pos);
 		view.editor.scrollIntoView({ from: pos, to: pos }, true);
 		view.editor.focus();
@@ -555,7 +558,7 @@ class TdslPreview extends MarkdownRenderChild {
 		parent: HTMLElement,
 		parts: DiagnosticParts,
 	): void {
-		const { prefix, line: blockLine, text } = parts;
+		const { prefix, line: blockLine, text, col } = parts;
 		if (prefix) parent.createSpan({ text: prefix });
 		if (blockLine > 0) {
 			const link = parent.createSpan({
@@ -563,11 +566,13 @@ class TdslPreview extends MarkdownRenderChild {
 				cls: "tdsl-line-link",
 				attr: { role: "button", tabindex: "0" },
 			});
-			link.addEventListener("click", () => this.jumpToBlockLine(blockLine));
+			link.addEventListener("click", () =>
+				this.jumpToBlockLine(blockLine, col),
+			);
 			link.addEventListener("keydown", (ev: KeyboardEvent) => {
 				if (ev.key === "Enter" || ev.key === " ") {
 					ev.preventDefault();
-					this.jumpToBlockLine(blockLine);
+					this.jumpToBlockLine(blockLine, col);
 				}
 			});
 			parent.createSpan({ text: `: ${text}` });

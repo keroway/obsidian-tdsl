@@ -105,7 +105,9 @@ import mainSource from "./main.ts?raw";
 // hasNonFiniteRootSize() (svg-size.ts); main.ts only adds the import and guard.
 // Raised by 3 (issue #554): position-less unknown-lane errors get their line
 // via attachUnknownLaneLines() (utils.ts); main.ts only adds the import and call.
-const MAIN_TS_LINE_BUDGET = 1346;
+// Raised by 5 (issue #566): diagnostic jumps land on the reported column via
+// resolveEditorColumn() (utils.ts); main.ts only passes col through and calls it.
+const MAIN_TS_LINE_BUDGET = 1351;
 
 describe("src/main.ts size budget", () => {
 	const lineCount = mainSource.split("\n").length - 1;
