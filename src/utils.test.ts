@@ -324,6 +324,25 @@ describe("collectIgnoredDirectives missing colon (#544)", () => {
 	});
 });
 
+describe("collectIgnoredDirectives column in code points (#569)", () => {
+	it("counts an astral char in a preceding block comment as one column", () => {
+		const d = collectIgnoredDirectives("/* 😀 */ //! theme: wrong");
+		expect(d).toHaveLength(1);
+		expect(d[0].col).toBe(9);
+	});
+
+	it("does the same for the missing-colon warning", () => {
+		const d = collectIgnoredDirectives("/* 😀😀 */ //! theme wrong");
+		expect(d).toHaveLength(1);
+		expect(d[0].col).toBe(10);
+	});
+
+	it("keeps the ASCII column", () => {
+		const d = collectIgnoredDirectives("/* A */ //! theme: wrong");
+		expect(d[0].col).toBe(9);
+	});
+});
+
 describe("collectIgnoredDirectives unknown key shapes (#555)", () => {
 	it.each([
 		"//! 1theme: dark",

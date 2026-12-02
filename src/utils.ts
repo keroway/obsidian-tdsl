@@ -212,6 +212,19 @@ const KNOWN_DIRECTIVE_KEYS = new Set([
 ]);
 
 /**
+ * 1-based column in code points of the char at `lineStart + offset`, measured
+ * on the original `source` (comment blanking keeps UTF-16 offsets, but the
+ * renderer and `resolveEditorColumn` count code points, #569).
+ */
+function codePointColumn(
+	source: string,
+	lineStart: number,
+	offset: number,
+): number {
+	return Array.from(source.slice(lineStart, lineStart + offset)).length + 1;
+}
+
+/**
  * Finds `//!` directive lines that `parseRenderDirectives` ignores (unknown key
  * or invalid value) and returns them as warning diagnostics (1-based `line`),
  * so a typo such as `//! theme: darkk` is surfaced instead of silently
@@ -227,7 +240,7 @@ export function collectIgnoredDirectives(source: string): Diagnostic[] {
 		const key = m[1].toLowerCase();
 		const raw = m[2].trim();
 		const line = scanned.slice(0, m.index).split("\n").length;
-		const col = m[0].indexOf("//!") + 1;
+		const col = codePointColumn(source, m.index, m[0].indexOf("//!"));
 		let message: string | null = null;
 		if (!KNOWN_DIRECTIVE_KEYS.has(key)) {
 			message = `Unknown directive \`${key}\` was ignored.`;
@@ -258,7 +271,7 @@ export function collectIgnoredDirectives(source: string): Diagnostic[] {
 			severity: "warning",
 			message: `Directive \`${key}\` is missing \`:\` and was ignored (expected \`//! ${key}: <value>\`).`,
 			line: scanned.slice(0, m.index).split("\n").length,
-			col: m[0].indexOf("//!") + 1,
+			col: codePointColumn(source, m.index, m[0].indexOf("//!")),
 		});
 	}
 	out.sort((a, b) => a.line - b.line);
