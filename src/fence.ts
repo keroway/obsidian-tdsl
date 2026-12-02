@@ -879,6 +879,9 @@ function* scanFences(
 	// True while the previous line was paragraph text (type 7 HTML cannot
 	// interrupt it).
 	let inParagraph = false;
+	// Container of the open paragraph: quote depth and list content column.
+	let paragraphDepth = 0;
+	let paragraphListColumn = 0;
 	for (let i = frontmatterEnd(lines); i < lines.length; i++) {
 		const line = lines[i] ?? "";
 		// An HTML comment opened inside a blockquote ends where the quote does
@@ -1013,8 +1016,32 @@ function* scanFences(
 						: isQuotedIndentedCode(lines, i, depth)));
 			prevBlank = false;
 			prevCode = indentedCode;
-			// An ATX heading is a complete block, not paragraph text (#583).
-			inParagraph = !indentedCode && !ATX_HEADING_RE.test(html.text);
+			// An ATX heading is a complete block, not paragraph text (#583); so are
+			// a thematic break and a setext underline, which ends its heading (#597).
+			// An underline outside the paragraph's container is a lazy continuation.
+			const text = stripQuotes(line);
+			const indent = leadingColumns(text);
+			const setextUnderline: boolean =
+				inParagraph &&
+				SETEXT_UNDERLINE_RE.test(text) &&
+				quoteDepth(line) === paragraphDepth &&
+				indent >= paragraphListColumn;
+			const endsBlock: boolean =
+				ATX_HEADING_RE.test(html.text) ||
+				THEMATIC_BREAK_RE.test(text) ||
+				THEMATIC_BREAK_RE.test(html.text) ||
+				setextUnderline;
+			const itemColumn = listContentColumn(text);
+			if (
+				!inParagraph ||
+				itemColumn !== null ||
+				quoteDepth(line) > paragraphDepth
+			) {
+				paragraphDepth = quoteDepth(line);
+				paragraphListColumn =
+					itemColumn ?? enclosingListColumn(lines, i, indent, paragraphDepth);
+			}
+			inParagraph = !indentedCode && !endsBlock;
 			if (indentedCode) {
 				onIndentedCode?.(i);
 				continue;
