@@ -211,6 +211,26 @@ describe("renderTemplateInsertion", () => {
 		expect(insertionAt(doc, line, ch)).not.toBeNull();
 	});
 
+	// #592: a fence inside a comment or raw HTML is never detected.
+	it.each([
+		["an Obsidian comment", ["%%", "comment text", "%%", "After"], 1, 12],
+		["an HTML comment", ["<!--", "comment text", "-->", "After"], 1, 12],
+		["a pre block", ["<pre>", "comment text", "</pre>", "After"], 1, 12],
+		["a one-line HTML comment", ["<!-- note -->"], 0, 9],
+		["a div block", ["<div>", "text", "</div>"], 1, 4],
+	])("refuses to insert inside %s", (_name, doc, line, ch) => {
+		expect(insertionAt(doc, line, ch)).toBeNull();
+	});
+
+	it.each([
+		["with blank lines for delimiters", ["", "comment text", "", "After"], 1],
+		["after a closed Obsidian comment", ["%%", "x", "%%", "After"], 3],
+		["after a closed HTML comment", ["<!--", "x", "-->", "After"], 3],
+		["after a closed pre block", ["<pre>", "x", "</pre>", "After"], 3],
+	])("inserts into the body %s", (_name, doc, line) => {
+		expect(insertionAt(doc, line, doc[line]?.length ?? 0)).not.toBeNull();
+	});
+
 	it("inserts the bare snippet at the start of a line", () => {
 		expect(renderTemplateInsertion(t, editorAt("before after", 0))).toBe(
 			renderTemplateSnippet(t),

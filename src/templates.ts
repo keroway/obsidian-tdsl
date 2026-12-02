@@ -10,7 +10,11 @@
  * `span` / `event` / `event_range` take a trailing `;` after their block, and
  * `lane` / `group` declarations take none.
  */
-import { isInsideCodeBlock, isInsideFrontmatter } from "./fence";
+import {
+	isInsideCodeBlock,
+	isInsideFrontmatter,
+	listTdslFenceRanges,
+} from "./fence";
 
 export interface TimelineTemplate {
 	/** Stable key used in tests; not shown to the user. */
@@ -153,7 +157,9 @@ export function renderTemplateSnippet(template: TimelineTemplate): string {
  *
  * Returns `null` when the cursor is inside an existing code block: the
  * snippet's closing fence would end that block early (#575). Also `null` inside
- * YAML frontmatter, where the snippet would break the note's metadata (#589).
+ * YAML frontmatter, where the snippet would break the note's metadata (#589),
+ * and inside a comment or raw HTML block, where the inserted fence would not be
+ * recognised (#592).
  */
 export function renderTemplateInsertion(
 	template: TimelineTemplate,
@@ -164,9 +170,17 @@ export function renderTemplateInsertion(
 	if (isInsideFrontmatter(lines, line, ch)) return null;
 	if (isInsideCodeBlock(lines, line, ch)) return null;
 	const snippet = renderTemplateSnippet(template);
-	return editor.getLine(line).slice(0, ch).length > 0
-		? `\n${snippet}`
-		: snippet;
+	const before = editor.getLine(line).slice(0, ch);
+	const text = before.length > 0 ? `\n${snippet}` : snippet;
+	// Probe the resulting document with the same scanner that detects fences, so
+	// insertion and detection cannot disagree about hidden regions.
+	const result = [...lines];
+	result[line] = before + text + editor.getLine(line).slice(ch);
+	const openLine = before.length > 0 ? line + 1 : line;
+	const detected = listTdslFenceRanges(result.join("\n").split("\n")).some(
+		(range) => range.openLine === openLine,
+	);
+	return detected ? text : null;
 }
 
 /** The slice of Obsidian's `Editor` that `renderTemplateInsertion` reads. */
