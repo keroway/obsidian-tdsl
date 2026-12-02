@@ -724,6 +724,18 @@ describe("indented code starting on a list marker line is not a fence (#596)", (
 		},
 	);
 
+	it("ignores it in a quoted list nested in a list item", () => {
+		const code = [
+			"- > -     ~~~tdsl",
+			"  >       timeline {}",
+			"  >       ~~~",
+		];
+		expect(listTdslFenceRanges(code)).toEqual([]);
+		expect(findTdslFenceAtCursor(code, 1)).toEqual({ status: "not-in-block" });
+		const fenced = ["- > - ~~~tdsl", "  >   timeline {}", "  >   ~~~"];
+		expect(listTdslFenceRanges(fenced)).toHaveLength(1);
+	});
+
 	it("still detects a fence 1 space after the marker", () => {
 		const lines = ["- ~~~tdsl", "  timeline {}", "  ~~~"];
 		expect(listTdslFenceRanges(lines)).toHaveLength(1);

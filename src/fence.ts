@@ -182,6 +182,13 @@ const LIST_CODE_HEAD_RE =
 	/^([ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*?(?:[-*+]|\d{1,9}[.)])) {5,}\S/;
 
 /**
+ * `LIST_CODE_HEAD_RE` behind any chain of quote and list markers
+ * (`- > -     ~~~`).
+ */
+const NESTED_LIST_CODE_RE =
+	/^(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t])))*?[ \t]*(?:[-*+]|\d{1,9}[.)]) {5,}\S/;
+
+/**
  * Content column of the innermost list item opened on `text`, or null when the
  * line opens none. With 5+ spaces after the marker the content starts one
  * column after it and the rest is indented code (#596).
@@ -305,7 +312,7 @@ function parseOpenFence(lines: readonly string[], index: number): Fence | null {
 	const open = parseFence(line);
 	if (!open) return null;
 	// `-     ~~~`: the item starts with indented code, not a fence (#596).
-	if (LIST_CODE_HEAD_RE.test(stripQuotes(line))) return null;
+	if (NESTED_LIST_CODE_RE.test(line)) return null;
 	if (quoteDepth(line) === 0 && isUnquotedIndentedCode(lines, index)) {
 		return null;
 	}
