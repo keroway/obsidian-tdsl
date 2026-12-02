@@ -14,6 +14,13 @@ export function rerenderMarkdownPreviewView(
 	view: MarkdownPreviewViewLike,
 ): boolean {
 	if (view.getViewType() !== "markdown" || !view.previewMode) return false;
-	view.previewMode.rerender(true);
+	try {
+		view.previewMode.rerender(true);
+	} catch (error) {
+		// One failing view must not abort the remaining views; the caller counts
+		// `false` as a partial failure and shows its existing notice.
+		console.error("Timeline DSL: preview rerender failed", error);
+		return false;
+	}
 	return true;
 }
