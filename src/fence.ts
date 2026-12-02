@@ -760,6 +760,32 @@ function frontmatterEnd(lines: readonly string[]): number {
 	return 0;
 }
 
+const THEMATIC_BREAK_RE = /^ {0,3}([-*_])(?:[ \t]*\1){2,}[ \t]*$/;
+const SETEXT_UNDERLINE_RE = /^ {0,3}(?:=+|-+)[ \t]*$/;
+/** A list marker followed by 5+ spaces: the item starts with indented code. */
+const LIST_CODE_HEAD_RE = /^([ \t]*(?:[-*+]|\d{1,9}[.)])) {5,}\S/;
+
+/**
+ * Whether indented code may start on line `index` although no blank line
+ * precedes it: after a blank quoted line, a heading, a thematic break, or when
+ * the line opens a new blockquote (#582).
+ */
+function startsAfterBlock(lines: readonly string[], index: number): boolean {
+	if (index === 0) return false;
+	const raw = lines[index - 1] ?? "";
+	if (quoteDepth(lines[index] ?? "") > quoteDepth(raw)) return true;
+	const previous = stripQuotes(raw);
+	if (previous.trim() === "") return true;
+	if (ATX_HEADING_RE.test(previous) || THEMATIC_BREAK_RE.test(previous)) {
+		return true;
+	}
+	// A setext underline needs heading text above it.
+	return (
+		SETEXT_UNDERLINE_RE.test(previous) &&
+		stripQuotes(lines[index - 2] ?? "").trim() !== ""
+	);
+}
+
 /**
  * Yields every fenced code block outside HTML comments and raw HTML blocks, in
  * document order. A fence marker inside a `<!-- ... -->` comment is hidden
@@ -785,6 +811,8 @@ function* scanFences(
 	let obsidianComment = false;
 	let prevBlank = true;
 	let prevCode = false;
+	// Indent that continues code opened on a list marker line, or 0.
+	let listCodeColumn = 0;
 	// True while the previous line was paragraph text (type 7 HTML cannot
 	// interrupt it).
 	let inParagraph = false;
@@ -898,16 +926,28 @@ function* scanFences(
 			// Inside a blockquote the container is removed first, so the text after
 			// the `>` markers gets the same treatment outside a quoted list item
 			// (#502).
-			const depth = quoteDepth(line);
-			const previous = stripQuotes(lines[i - 1] ?? "");
+			// A `>` indented 4+ columns outside a list is code text, not a quote.
+			const depth =
+				leadingColumns(line) >= 4 && isUnquotedIndentedCode(lines, i)
+					? 0
+					: quoteDepth(line);
+			const listCode = LIST_CODE_HEAD_RE.exec(stripQuotes(line));
+			const continuesListCode =
+				listCodeColumn > 0 &&
+				leadingColumns(stripQuotes(line)) >= listCodeColumn;
+			if (listCode) {
+				// Content starts one column after the marker; code 4 columns further.
+				listCodeColumn = textColumns(listCode[1] ?? "") + 5;
+			} else if (!continuesListCode) {
+				listCodeColumn = 0;
+			}
 			const indentedCode: boolean =
-				(prevBlank ||
-					prevCode ||
-					(i > 0 &&
-						(previous.trim() === "" || ATX_HEADING_RE.test(previous)))) &&
-				(depth === 0
-					? isUnquotedIndentedCode(lines, i)
-					: isQuotedIndentedCode(lines, i, depth));
+				listCode !== null ||
+				continuesListCode ||
+				((prevBlank || prevCode || startsAfterBlock(lines, i)) &&
+					(depth === 0
+						? isUnquotedIndentedCode(lines, i)
+						: isQuotedIndentedCode(lines, i, depth)));
 			prevBlank = false;
 			prevCode = indentedCode;
 			inParagraph = !indentedCode;

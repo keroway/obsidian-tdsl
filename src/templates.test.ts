@@ -163,6 +163,13 @@ describe("renderTemplateInsertion", () => {
 		["a line after a fenced block", ["```", "```", "    alpha"], 2, 7],
 		["a quoted block", [">     alpha"], 0, 8],
 		["a block inside a list item", ["- item", "", "      alpha"], 2, 8],
+		["a line starting with `>`", ["    > alpha"], 0, 9],
+		["a list marker line", ["-     alpha"], 0, 9],
+		["a line after list marker code", ["-     alpha", "      beta"], 1, 8],
+		["a quote that follows a paragraph", ["text", ">     alpha"], 1, 9],
+		["a line after a setext heading", ["H", "---", "    alpha"], 2, 7],
+		["a line after a `=` heading", ["H", "===", "    alpha"], 2, 7],
+		["a line after a thematic break", ["***", "    alpha"], 1, 7],
 	])("refuses to insert at %s of indented code", (_name, doc, line, ch) => {
 		expect(insertionAt(doc, line, ch)).toBeNull();
 	});
@@ -174,6 +181,9 @@ describe("renderTemplateInsertion", () => {
 		["into an indented paragraph continuation", ["text", "    more"], 1, 6],
 		["into a list item paragraph", ["- item", "", "    more"], 2, 6],
 		["on a blank line after the block", ["    alpha", "", "text"], 1, 0],
+		["into a quoted paragraph continuation", ["> text", ">     more"], 1, 8],
+		["after a lone `=` line", ["", "===", "    more"], 2, 6],
+		["into a list item continuation", ["-    item", "     more"], 1, 7],
 	])("inserts %s", (_name, doc, line, ch) => {
 		expect(insertionAt(doc, line, ch)).not.toBeNull();
 	});
