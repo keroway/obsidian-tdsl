@@ -950,7 +950,8 @@ function* scanFences(
 						: isQuotedIndentedCode(lines, i, depth)));
 			prevBlank = false;
 			prevCode = indentedCode;
-			inParagraph = !indentedCode;
+			// An ATX heading is a complete block, not paragraph text (#583).
+			inParagraph = !indentedCode && !ATX_HEADING_RE.test(html.text);
 			if (indentedCode) {
 				onIndentedCode?.(i);
 				continue;

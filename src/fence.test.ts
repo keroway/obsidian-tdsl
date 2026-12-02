@@ -999,6 +999,34 @@ describe("fence inside a lone-tag HTML block (type 7) is not a code block (#493)
 	});
 });
 
+describe("lone-tag HTML block directly after an ATX heading (#583)", () => {
+	const body = ["<span>", "~~~tdsl", "timeline {}", "~~~", "</span>"];
+
+	for (const heading of ["# Heading", "###### Heading", "#", "> # Heading"]) {
+		const quote = heading.startsWith(">") ? "> " : "";
+		const lines = [heading, ...body.map((line) => quote + line)];
+
+		it(`does not detect a fence after ${JSON.stringify(heading)}`, () => {
+			expect(listTdslFenceRanges(lines)).toEqual([]);
+			expect(findTdslFenceAtCursor(lines, 3)).toEqual({
+				status: "not-in-block",
+			});
+		});
+	}
+
+	it("keeps the fence when a lone tag follows paragraph text", () => {
+		expect(listTdslFenceRanges(["Heading", ...body])).toEqual([
+			{ openLine: 2, closeLine: 4, prefix: "" },
+		]);
+	});
+
+	it("treats a # without a following space as paragraph text", () => {
+		expect(listTdslFenceRanges(["#Heading", ...body])).toEqual([
+			{ openLine: 2, closeLine: 4, prefix: "" },
+		]);
+	});
+});
+
 describe("fence inside a processing instruction / CDATA is not a code block (#468)", () => {
 	const body = ["~~~tdsl", "timeline {}", "~~~"];
 	const cases: [string, string, string][] = [
