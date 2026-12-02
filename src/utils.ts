@@ -120,6 +120,22 @@ function stripBlockComments(source: string, blankStrings = false): string {
 	return out;
 }
 
+/**
+ * Text that both directive scans run their line-anchored regexes on. The `m`
+ * flag also treats U+2028 / U+2029 as line breaks, but the editor and the
+ * compiler do not, so a `//!` after one inside a line comment must stay part
+ * of that comment (#576). One-for-one replacement keeps offsets intact.
+ */
+function directiveScanText(source: string): string {
+	return stripBlockComments(source, true).replace(UNICODE_SEPARATORS, " ");
+}
+
+/** U+2028 LINE SEPARATOR and U+2029 PARAGRAPH SEPARATOR. */
+const UNICODE_SEPARATORS = new RegExp(
+	`[${String.fromCharCode(0x2028, 0x2029)}]`,
+	"g",
+);
+
 const BOOL_TRUE = new Set(["on", "true", "yes", "1"]);
 const BOOL_FALSE = new Set(["off", "false", "no", "0"]);
 const GRID_VALUES = new Set(["none", "decade", "year", "month"]);
@@ -138,7 +154,7 @@ const LAYOUT_STYLE_VALUES = new Set([
  */
 export function parseRenderDirectives(source: string): RenderDirectives {
 	const out: RenderDirectives = {};
-	const scanned = stripBlockComments(source, true);
+	const scanned = directiveScanText(source);
 	// Horizontal whitespace only: `\s` would let an empty value swallow the next line.
 	const re = /^[ \t]*\/\/![ \t]*([a-z_]+)[ \t]*:[ \t]*(.+?)[ \t]*$/gim;
 	let m: RegExpExecArray | null;
@@ -232,7 +248,7 @@ function codePointColumn(
  */
 export function collectIgnoredDirectives(source: string): Diagnostic[] {
 	const out: Diagnostic[] = [];
-	const scanned = stripBlockComments(source, true);
+	const scanned = directiveScanText(source);
 	const re = /^[ \t]*\/\/![ \t]*([^\s:]+)[ \t]*:[ \t]*(.*?)[ \t]*$/gim;
 	let m: RegExpExecArray | null;
 	// biome-ignore lint/suspicious/noAssignInExpressions: idiomatic RegExp.exec loop

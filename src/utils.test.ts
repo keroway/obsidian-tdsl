@@ -343,6 +343,23 @@ describe("collectIgnoredDirectives column in code points (#569)", () => {
 	});
 });
 
+describe("directives after U+2028 / U+2029 inside a line comment (#576)", () => {
+	it.each([0x2028, 0x2029])("neither applies nor warns: U+%s", (code) => {
+		const sep = String.fromCharCode(code);
+		expect(parseRenderDirectives(`// note ${sep}//! scale: 30`)).toEqual({});
+		expect(collectIgnoredDirectives(`// note ${sep}//! theme: darkk`)).toEqual(
+			[],
+		);
+		expect(collectIgnoredDirectives(`// note ${sep}//! theme dark`)).toEqual(
+			[],
+		);
+	});
+
+	it("still applies a directive on the line after LF", () => {
+		expect(parseRenderDirectives("// note \n//! scale: 30").scale).toBe(30);
+	});
+});
+
 describe("collectIgnoredDirectives unknown key shapes (#555)", () => {
 	it.each([
 		"//! 1theme: dark",
