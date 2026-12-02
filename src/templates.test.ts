@@ -150,6 +150,34 @@ describe("renderTemplateInsertion", () => {
 		expect(insertionAt(["> ```tdsl", "> ", "> ```"], 1, 2)).toBeNull();
 	});
 
+	// #582: indented code blocks are code blocks too.
+	const code = ["    alpha", "", "    beta", "text"];
+
+	it.each([
+		["the middle of the first line", code, 0, 7],
+		["the indentation of the first line", code, 0, 2],
+		["the end of a non-last line", code, 0, 9],
+		["a blank line inside the block", code, 1, 0],
+		["the start of a later line", code, 2, 0],
+		["a line after a heading", ["# H", "    alpha"], 1, 7],
+		["a line after a fenced block", ["```", "```", "    alpha"], 2, 7],
+		["a quoted block", [">     alpha"], 0, 8],
+		["a block inside a list item", ["- item", "", "      alpha"], 2, 8],
+	])("refuses to insert at %s of indented code", (_name, doc, line, ch) => {
+		expect(insertionAt(doc, line, ch)).toBeNull();
+	});
+
+	it.each([
+		["at column 0 of the first line", code, 0, 0],
+		["at the end of the last line", code, 2, 8],
+		["into a paragraph after the block", code, 3, 2],
+		["into an indented paragraph continuation", ["text", "    more"], 1, 6],
+		["into a list item paragraph", ["- item", "", "    more"], 2, 6],
+		["on a blank line after the block", ["    alpha", "", "text"], 1, 0],
+	])("inserts %s", (_name, doc, line, ch) => {
+		expect(insertionAt(doc, line, ch)).not.toBeNull();
+	});
+
 	it("inserts the bare snippet at the start of a line", () => {
 		expect(renderTemplateInsertion(t, editorAt("before after", 0))).toBe(
 			renderTemplateSnippet(t),

@@ -108,7 +108,7 @@ import mainSource from "./main.ts?raw";
 // Raised by 5 (issue #566): diagnostic jumps land on the reported column via
 // resolveEditorColumn() (utils.ts); main.ts only passes col through and calls it.
 // Raised by 4 (issue #575): the template picker shows a Notice instead of
-// inserting inside a code block; the rule itself is isInsideFence() (fence.ts).
+// inserting inside a code block; the rule itself is isInsideCodeBlock() (fence.ts).
 const MAIN_TS_LINE_BUDGET = 1355;
 
 describe("src/main.ts size budget", () => {

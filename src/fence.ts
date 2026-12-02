@@ -447,23 +447,59 @@ export function findTdslFenceAtCursor(
 
 /**
  * Whether text inserted at (`cursorLine`, `ch`) would land inside an existing
- * fenced code block of any language, where a new fence would close it early
- * (#575). Column 0 of the opening line and the end of the closing line are
- * outside the block; an unclosed block covers its whole extent.
+ * code block, where a new fence would break it: a fenced block of any language
+ * (#575) or an indented block (#582). Column 0 of the first line and the end of
+ * the last line are outside the block; an unclosed fence covers its whole
+ * extent.
  */
-export function isInsideFence(
+export function isInsideCodeBlock(
 	lines: readonly string[],
 	cursorLine: number,
 	ch: number,
 ): boolean {
-	for (const { openLine, closeLine, end } of scanFences(lines)) {
+	const indented = new Set<number>();
+	for (const { openLine, closeLine, end } of scanFences(lines, (i) =>
+		indented.add(i),
+	)) {
 		if (cursorLine < openLine || cursorLine >= end) continue;
 		if (cursorLine === openLine) return ch > 0;
 		if (cursorLine === closeLine) return ch < (lines[cursorLine] ?? "").length;
 		return true;
 	}
-	return false;
+	return isInsideIndentedCode(lines, indented, cursorLine, ch);
 }
+
+/** `indented` holds the non-blank indented code lines found by `scanFences`. */
+function isInsideIndentedCode(
+	lines: readonly string[],
+	indented: ReadonlySet<number>,
+	cursorLine: number,
+	ch: number,
+): boolean {
+	// Whether the nearest non-blank line in direction `step` is indented code.
+	const continues = (step: 1 | -1): boolean => {
+		let k = cursorLine + step;
+		while (
+			k >= 0 &&
+			k < lines.length &&
+			stripQuotes(lines[k] ?? "").trim() === ""
+		) {
+			k += step;
+		}
+		return indented.has(k);
+	};
+	if (!indented.has(cursorLine)) {
+		// A blank line between two code lines belongs to the block.
+		const blank = stripQuotes(lines[cursorLine] ?? "").trim() === "";
+		return blank && continues(-1) && continues(1);
+	}
+	if (ch === 0) return continues(-1);
+	if (ch === (lines[cursorLine] ?? "").length) return continues(1);
+	return true;
+}
+
+/** An ATX heading line; unlike a paragraph, indented code may directly follow it. */
+const ATX_HEADING_RE = /^ {0,3}#{1,6}(?:[ \t]|$)/;
 
 interface ScannedFence {
 	openLine: number;
@@ -730,7 +766,10 @@ function frontmatterEnd(lines: readonly string[]): number {
  * text, not a code block, so it is skipped (#434). Comment markers inside a
  * fence body are literal code and never reach `advanceCommentState`.
  */
-function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
+function* scanFences(
+	lines: readonly string[],
+	onIndentedCode?: (line: number) => void,
+): Generator<ScannedFence> {
 	let state: InlineState = { comment: false, span: 0 };
 	let rawHtmlTag: string | null = null;
 	let rawHtmlDepth = 0;
@@ -824,7 +863,8 @@ function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
 				// scanning after it.
 				i = end - 1;
 				state = { comment: false, span: 0 };
-				prevBlank = false;
+				// Indented code may directly follow a fenced block (#582).
+				prevBlank = true;
 				prevCode = false;
 				inParagraph = false;
 				continue;
@@ -859,15 +899,22 @@ function* scanFences(lines: readonly string[]): Generator<ScannedFence> {
 			// the `>` markers gets the same treatment outside a quoted list item
 			// (#502).
 			const depth = quoteDepth(line);
+			const previous = stripQuotes(lines[i - 1] ?? "");
 			const indentedCode: boolean =
-				(prevBlank || prevCode) &&
+				(prevBlank ||
+					prevCode ||
+					(i > 0 &&
+						(previous.trim() === "" || ATX_HEADING_RE.test(previous)))) &&
 				(depth === 0
 					? isUnquotedIndentedCode(lines, i)
 					: isQuotedIndentedCode(lines, i, depth));
 			prevBlank = false;
 			prevCode = indentedCode;
 			inParagraph = !indentedCode;
-			if (indentedCode) continue;
+			if (indentedCode) {
+				onIndentedCode?.(i);
+				continue;
+			}
 		} else {
 			prevBlank = false;
 			prevCode = false;

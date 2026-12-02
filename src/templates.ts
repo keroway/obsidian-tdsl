@@ -10,7 +10,7 @@
  * `span` / `event` / `event_range` take a trailing `;` after their block, and
  * `lane` / `group` declarations take none.
  */
-import { isInsideFence } from "./fence";
+import { isInsideCodeBlock } from "./fence";
 
 export interface TimelineTemplate {
 	/** Stable key used in tests; not shown to the user. */
@@ -159,7 +159,7 @@ export function renderTemplateInsertion(
 	editor: CursorLineSource,
 ): string | null {
 	const { line, ch } = editor.getCursor();
-	if (isInsideFence(editor.getValue().split("\n"), line, ch)) return null;
+	if (isInsideCodeBlock(editor.getValue().split("\n"), line, ch)) return null;
 	const snippet = renderTemplateSnippet(template);
 	return editor.getLine(line).slice(0, ch).length > 0
 		? `\n${snippet}`
