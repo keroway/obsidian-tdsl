@@ -1556,3 +1556,34 @@ describe("open fence indented past the list item's content column (#525)", () =>
 		).toEqual({ status: "missing-close" });
 	});
 });
+
+describe("body marker 4+ columns past the container content column (#588)", () => {
+	const body = [
+		"    ~~~tdsl",
+		'    timeline "First',
+		"     ~~~",
+		'    Second" { unit year; range 0..100; }',
+		'    lane "Main" as main {}',
+		'    span main 10..50 "X" {};',
+		" ~~~",
+	];
+
+	it.each([
+		["quote", body.map((l) => `>${l}`), 0],
+		["list", ["- Item", ...body.map((l) => ` ${l}`)], 1],
+	])("keeps the marker as body text in a %s", (_, lines, openLine) => {
+		const closeLine = lines.length - 1;
+		expect(listTdslFenceRanges(lines)).toMatchObject([{ openLine, closeLine }]);
+		expect(findTdslFenceAtCursor(lines, openLine + 4).status).toBe("found");
+	});
+
+	it("closes 3 columns past a quoted list item's content column", () => {
+		const lines = ["> - item", ">   ~~~tdsl", ">   body", ">      ~~~"];
+		expect(listTdslFenceRanges(lines)).toMatchObject([{ closeLine: 3 }]);
+	});
+
+	it("does not close 4 columns past a quoted list item's content column", () => {
+		const lines = ["> - item", ">   ~~~tdsl", ">   body", ">       ~~~"];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+});
