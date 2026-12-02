@@ -360,6 +360,23 @@ describe("directives after U+2028 / U+2029 inside a line comment (#576)", () => 
 	});
 });
 
+describe("directives after a lone CR inside a line comment (#603)", () => {
+	it("neither applies nor warns", () => {
+		expect(parseRenderDirectives("// note \r//! scale: 30")).toEqual({});
+		expect(collectIgnoredDirectives("// note \r//! theme: darkk")).toEqual([]);
+		expect(collectIgnoredDirectives("// note \r//! theme dark")).toEqual([]);
+	});
+
+	it("still applies directives on lines ending with CRLF", () => {
+		const source = "// note\r\n//! scale: 30\r\n//! grid: year\r\n";
+		expect(parseRenderDirectives(source)).toMatchObject({
+			scale: 30,
+			grid: "year",
+		});
+		expect(collectIgnoredDirectives(source)).toEqual([]);
+	});
+});
+
 describe("collectIgnoredDirectives unknown key shapes (#555)", () => {
 	it.each([
 		"//! 1theme: dark",
