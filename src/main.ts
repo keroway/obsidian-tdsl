@@ -1279,10 +1279,14 @@ class TemplateSuggestModal extends SuggestModal<TimelineTemplate> {
 	onChooseSuggestion(template: TimelineTemplate): void {
 		// replaceRange at the cursor keeps the insert undoable, matching how
 		// formatCurrentBlock edits the document.
-		this.editor.replaceRange(
-			renderTemplateInsertion(template, this.editor),
-			this.editor.getCursor(),
-		);
+		const text = renderTemplateInsertion(template, this.editor);
+		if (text === null) {
+			new Notice(
+				"Timeline DSL: the cursor is inside a code block. Move it outside the block and try again.",
+			);
+			return;
+		}
+		this.editor.replaceRange(text, this.editor.getCursor());
 		new Notice(`✔ Inserted the "${template.name}" template.`);
 	}
 }

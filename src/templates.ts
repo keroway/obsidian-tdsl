@@ -10,6 +10,8 @@
  * `span` / `event` / `event_range` take a trailing `;` after their block, and
  * `lane` / `group` declarations take none.
  */
+import { isInsideFence } from "./fence";
+
 export interface TimelineTemplate {
 	/** Stable key used in tests; not shown to the user. */
 	id: string;
@@ -148,12 +150,16 @@ export function renderTemplateSnippet(template: TimelineTemplate): string {
  * A fence only opens when it starts a line, so when text precedes the cursor
  * the snippet is prefixed with a newline to keep the opening fence on its own
  * line instead of gluing it onto the existing text.
+ *
+ * Returns `null` when the cursor is inside an existing code block: the
+ * snippet's closing fence would end that block early (#575).
  */
 export function renderTemplateInsertion(
 	template: TimelineTemplate,
 	editor: CursorLineSource,
-): string {
+): string | null {
 	const { line, ch } = editor.getCursor();
+	if (isInsideFence(editor.getValue().split("\n"), line, ch)) return null;
 	const snippet = renderTemplateSnippet(template);
 	return editor.getLine(line).slice(0, ch).length > 0
 		? `\n${snippet}`
@@ -164,6 +170,7 @@ export function renderTemplateInsertion(
 export interface CursorLineSource {
 	getCursor(): { line: number; ch: number };
 	getLine(line: number): string;
+	getValue(): string;
 }
 
 /**

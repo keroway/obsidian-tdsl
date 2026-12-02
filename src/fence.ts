@@ -445,6 +445,26 @@ export function findTdslFenceAtCursor(
 	return { status: "not-in-block" };
 }
 
+/**
+ * Whether text inserted at (`cursorLine`, `ch`) would land inside an existing
+ * fenced code block of any language, where a new fence would close it early
+ * (#575). Column 0 of the opening line and the end of the closing line are
+ * outside the block; an unclosed block covers its whole extent.
+ */
+export function isInsideFence(
+	lines: readonly string[],
+	cursorLine: number,
+	ch: number,
+): boolean {
+	for (const { openLine, closeLine, end } of scanFences(lines)) {
+		if (cursorLine < openLine || cursorLine >= end) continue;
+		if (cursorLine === openLine) return ch > 0;
+		if (cursorLine === closeLine) return ch < (lines[cursorLine] ?? "").length;
+		return true;
+	}
+	return false;
+}
+
 interface ScannedFence {
 	openLine: number;
 	open: Fence;
