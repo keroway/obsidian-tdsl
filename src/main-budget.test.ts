@@ -109,7 +109,10 @@ import mainSource from "./main.ts?raw";
 // resolveEditorColumn() (utils.ts); main.ts only passes col through and calls it.
 // Raised by 4 (issue #575): the template picker shows a Notice instead of
 // inserting inside a code block; the rule itself is isInsideCodeBlock() (fence.ts).
-const MAIN_TS_LINE_BUDGET = 1355;
+// Raised by 16 (issue #602): loadSettings() falls back to defaults when
+// loadData() rejects and saveSettings() then skips persisting. It cannot be
+// extracted — both need the live Plugin instance's loadData/saveData.
+const MAIN_TS_LINE_BUDGET = 1371;
 
 describe("src/main.ts size budget", () => {
 	const lineCount = mainSource.split("\n").length - 1;
