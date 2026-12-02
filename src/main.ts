@@ -913,6 +913,8 @@ export default class TimelineDslPlugin extends Plugin {
 	settings: TdslSettings = DEFAULT_SETTINGS;
 	// Kept so onunload() can cancel the tab's pending debounced saves.
 	private settingTab: TdslSettingTab | null = null;
+	// Set when loadData() rejected: saving would overwrite the stored settings.
+	private settingsLoadFailed = false;
 
 	async onload(): Promise<void> {
 		await this.loadSettings();
@@ -977,16 +979,30 @@ export default class TimelineDslPlugin extends Plugin {
 	}
 
 	async loadSettings(): Promise<void> {
-		this.settings = sanitizeSettings(await this.loadData());
+		try {
+			this.settings = sanitizeSettings(await this.loadData());
+		} catch (e) {
+			this.settingsLoadFailed = true;
+			this.settings = sanitizeSettings(null);
+			logError("load settings", e);
+			new Notice("Timeline DSL: Could not load settings. Using defaults.");
+		}
 	}
 
 	async saveSettings(): Promise<void> {
-		try {
-			await this.saveData(this.settings);
-		} catch (e) {
-			logError("save settings", e);
-			new Notice("Timeline DSL: Could not save settings.");
-			return;
+		if (this.settingsLoadFailed) {
+			// Changes still apply to this session; only persisting them is skipped.
+			new Notice(
+				"Timeline DSL: Settings were not saved, to keep the stored ones. Reload the plugin to retry.",
+			);
+		} else {
+			try {
+				await this.saveData(this.settings);
+			} catch (e) {
+				logError("save settings", e);
+				new Notice("Timeline DSL: Could not save settings.");
+				return;
+			}
 		}
 		// Re-render all open Markdown previews so the new settings take effect
 		// immediately without requiring the user to reopen the note. Tracked so a
