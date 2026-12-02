@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Fence detection** — a `tdsl` fence inside a lone-tag HTML block (such as `<span>`) that directly follows a `#` heading is no longer detected ([#583](https://github.com/keroway/obsidian-tdsl/issues/583))
 - **Templates** — `Insert timeline template` no longer splits an indented code block: with the cursor inside one, nothing is inserted ([#582](https://github.com/keroway/obsidian-tdsl/issues/582))
 - **Diagnostics** — rejected clipboard writes (Copy SVG / Copy standalone HTML / Copy PNG) log the original exception to the console ([#579](https://github.com/keroway/obsidian-tdsl/issues/579))
 - **Directives** — a `//!` that follows U+2028 / U+2029 inside a line comment is no longer applied or warned about as a render directive ([#576](https://github.com/keroway/obsidian-tdsl/issues/576))
