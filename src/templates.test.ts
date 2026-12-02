@@ -150,6 +150,11 @@ describe("renderTemplateInsertion", () => {
 		expect(insertionAt(["> ```tdsl", "> ", "> ```"], 1, 2)).toBeNull();
 	});
 
+	it("refuses to insert after a marker followed by U+00A0 (#598)", () => {
+		const doc = ["~~~tdsl", "body", "~~~ ", "continued", "~~~"];
+		expect(insertionAt(doc, 3, 9)).toBeNull();
+	});
+
 	// #582: indented code blocks are code blocks too.
 	const code = ["    alpha", "", "    beta", "text"];
 
