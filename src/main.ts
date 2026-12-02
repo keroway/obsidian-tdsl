@@ -1020,7 +1020,7 @@ export default class TimelineDslPlugin extends Plugin {
 				"Timeline DSL: could not re-render some Markdown previews (previewMode API unavailable).",
 			);
 			new Notice(
-				"Timeline DSL: settings saved, but some open previews could not refresh automatically. Reopen the note to see the change.",
+				"Timeline DSL: some open previews could not refresh automatically. Reopen the note to see the change.",
 			);
 		}
 	}

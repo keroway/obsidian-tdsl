@@ -52,6 +52,7 @@ function setup(loadData: () => Promise<unknown>) {
 		},
 		TdslSettingTab: class {},
 		tdslEditorHighlight: [],
+		rerenderMarkdownPreviewView: () => false,
 	};
 	const Plugin = new Function(...Object.keys(deps), code)(
 		...Object.values(deps),
@@ -113,5 +114,26 @@ describe("TimelineDslPlugin startup when settings load (#602)", () => {
 		);
 		// Open previews still pick up the in-session change.
 		expect(t.iterateAllLeaves).toHaveBeenCalledTimes(1);
+	});
+
+	it("does not claim a save when a preview cannot refresh", async () => {
+		const t = setup(() => Promise.reject(new Error("broken data.json")));
+		t.iterateAllLeaves.mockImplementation((visit) => {
+			visit({ view: { getViewType: () => "markdown" } });
+		});
+		const consoleError = vi
+			.spyOn(console, "error")
+			.mockImplementation(() => {});
+		await t.plugin.onload();
+
+		await t.plugin.saveSettings();
+
+		expect(t.notice).toHaveBeenLastCalledWith(
+			expect.stringContaining("could not refresh"),
+		);
+		expect(t.notice).not.toHaveBeenCalledWith(
+			expect.stringContaining("settings saved"),
+		);
+		consoleError.mockRestore();
 	});
 });
