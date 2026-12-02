@@ -113,20 +113,25 @@ function splitPrefix(prefix: string): { quotes: string; indent: number } {
 
 /**
  * Same container (identical `>` markers) and, per CommonMark, a close fence
- * may be indented up to 3 spaces deeper than the open fence. A shallower
- * close fence leaves the container, so it does not pair (one column of slack
- * inside a blockquote covers the optional space after `>`).
+ * may be indented up to 3 columns past the container's content column — not
+ * past the open fence, which may itself be indented (#588). A shallower close
+ * fence leaves the container, so it does not pair.
  */
 function samePrefixContainer(
 	open: Fence,
 	candidate: Fence,
 	topLevel: boolean,
 	listIndent = 0,
+	quoted?: { indent: number; column: number },
 ): boolean {
 	if (candidate.prefix === open.prefix) return true;
 	const o = splitPrefix(open.prefix);
 	const c = splitPrefix(candidate.prefix);
 	if (o.quotes !== c.quotes) return false;
+	// Inside a blockquote both columns are measured after the `>` markers.
+	if (quoted) {
+		return quoted.indent >= quoted.column && quoted.indent <= quoted.column + 3;
+	}
 	// A top-level open fence indented 0-3 spaces is not inside any container
 	// (4+ would be a list/code context), so a close fence may sit at any
 	// column from 0 up, but its absolute indent is capped at 3 (#362).
@@ -135,7 +140,9 @@ function samePrefixContainer(
 	// In a list item the close may sit down to the item's content column.
 	const lower =
 		listIndent >= 2 ? Math.min(o.indent - slack, listIndent) : o.indent - slack;
-	return c.indent >= lower && c.indent <= o.indent + 3;
+	// The item's content column, when known, bounds the close fence (#588).
+	const column = listIndent >= 2 ? listIndent : o.indent;
+	return c.indent >= lower && c.indent <= column + 3;
 }
 
 /**
@@ -148,11 +155,12 @@ function closes(
 	candidate: Fence,
 	topLevel: boolean,
 	listIndent: number,
+	quoted?: { indent: number; column: number },
 ): boolean {
 	return (
 		!candidate.listMarker &&
 		candidate.info === "" &&
-		samePrefixContainer(open, candidate, topLevel, listIndent) &&
+		samePrefixContainer(open, candidate, topLevel, listIndent, quoted) &&
 		candidate.char === open.char &&
 		candidate.length >= open.length
 	);
@@ -360,6 +368,16 @@ function findClose(
 			);
 		}
 	}
+	// Content column inside the quote holding the fence, or null when unquoted.
+	// With a quote opened after a list marker (`- > ~~~`), only a list nested in
+	// that innermost quote (`- > - ~~~`) shifts it.
+	let quotedColumn: number | null = depth > 0 ? quotedListIndent : null;
+	if (open.quoteAfterList) {
+		const inner = stripQuotes(
+			stripQuotes(lines[openLine] ?? "").replace(NESTED_LIST_HEAD_RE, ""),
+		);
+		quotedColumn = textColumns(NESTED_LIST_HEAD_RE.exec(inner)?.[0] ?? "");
+	}
 	for (let j = openLine + 1; j < lines.length; j++) {
 		const line = lines[j] ?? "";
 		if (depth > 0 && quoteDepth(line) < depth) {
@@ -392,7 +410,10 @@ function findClose(
 				open,
 				candidate,
 				topLevel,
-				depth > 0 ? quotedListIndent : listIndent,
+				listIndent,
+				quotedColumn === null
+					? undefined
+					: { indent: leadingColumns(stripQuotes(line)), column: quotedColumn },
 			)
 		) {
 			return { closeLine: j, end: j + 1 };
