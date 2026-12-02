@@ -676,6 +676,10 @@ export function diagnosticParts(e: Diagnostic): DiagnosticParts {
  * that the block body does not. The prefix is the part of `editorLine` in
  * front of `sourceLine`. When the editor line does not end with the source
  * line the prefix cannot be established, so the cursor stays at the line start.
+ *
+ * The renderer counts columns in characters (code points), measured against
+ * the bundled WASM: `"日本語"` shifts the column by 3, not by 9 bytes. The
+ * editor counts UTF-16 units, so astral characters (emoji) are converted.
  */
 export function resolveEditorColumn(
 	editorLine: string,
@@ -687,7 +691,10 @@ export function resolveEditorColumn(
 	const sourceLine = source.split(/\r?\n/)[blockLine - 1] ?? "";
 	if (!editorLine.endsWith(sourceLine)) return 0;
 	const prefix = editorLine.length - sourceLine.length;
-	return prefix + Math.min(col - 1, sourceLine.length);
+	const units = Array.from(sourceLine)
+		.slice(0, Math.floor(col) - 1)
+		.join("").length;
+	return prefix + units;
 }
 
 /**

@@ -83,6 +83,19 @@ describe("resolveEditorColumn", () => {
 		expect(resolveEditorColumn("> bb cc", "aa\nbb cc", 2, 4)).toBe(5);
 	});
 
+	it("counts BMP multibyte text per character (WASM: col 18 for the JA title)", () => {
+		const ja = 'timeline "日本語" { unit year range 0..10; }';
+		expect(resolveEditorColumn(ja, ja, 1, 18)).toBe(17);
+	});
+
+	it("converts a code point column to UTF-16 units after an astral character", () => {
+		const emoji = 'timeline "😀" { x }';
+		// col 14 is "{" counted in code points (index 13); the emoji takes 2
+		// UTF-16 units, so its editor index is 14.
+		expect(emoji.indexOf("{")).toBe(14);
+		expect(resolveEditorColumn(emoji, emoji, 1, 14)).toBe(14);
+	});
+
 	it("clamps a column past the end of the line", () => {
 		expect(resolveEditorColumn(src, src, 1, 999)).toBe(src.length);
 	});
