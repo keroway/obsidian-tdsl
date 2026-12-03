@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Settings** — when saving settings fails, open previews now re-render with the in-session change instead of staying on the previous settings ([#608](https://github.com/keroway/obsidian-tdsl/issues/608))
 - **Editor** — an unclosed `tdsl` fence in a quote opened on a list item line now ends where the item does, so formatting no longer pulls a following quote outside the list into the block ([#606](https://github.com/keroway/obsidian-tdsl/issues/606))
 - **Directives** — a `//!` that follows a lone CR (U+000D) inside a line comment is no longer applied or warned about as a render directive ([#603](https://github.com/keroway/obsidian-tdsl/issues/603))
 - **Templates** — `Insert timeline template` no longer inserts a fence inside a comment or raw HTML block, where it would not be detected; a notice asks you to move into the body ([#592](https://github.com/keroway/obsidian-tdsl/issues/592))
