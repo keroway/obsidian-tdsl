@@ -285,6 +285,48 @@ describe("renderTemplateInsertion", () => {
 		]);
 	});
 
+	// #618: an unquoted fence would split the quote or callout.
+	const quoted = (prefix: string) =>
+		renderTemplateSnippet(t)
+			.trimEnd()
+			.split("\n")
+			.map((l) => (l === "" ? prefix.trimEnd() : prefix + l));
+
+	it.each([
+		["a quote", ["> Before", "> After"], 0, "> "],
+		["a callout", ["> [!note]", "> Keep this in the callout"], 0, "> "],
+		["a nested quote", [">> Before", ">> After"], 0, ">> "],
+		["a quote without a space", [">Before", ">After"], 0, "> "],
+		["a list item in a quote", ["> - first", "> - second"], 0, ">   "],
+		[
+			"a continuation line of a quoted list item",
+			["> - first", ">   continued", "> - second"],
+			1,
+			">   ",
+		],
+		["a quote indented into a list item", ["- a", "  > b", "  > c"], 1, "  > "],
+	])("keeps the fence inside %s", (_name, doc, line, prefix) => {
+		const result = apply(doc, line, doc[line]?.length ?? 0);
+		const block = quoted(prefix);
+		expect(result).toEqual([
+			...doc.slice(0, line + 1),
+			...block,
+			...doc.slice(line + 1),
+		]);
+		expect(listTdslFenceRanges(result)).toEqual([
+			{ openLine: line + 1, closeLine: line + block.length, prefix },
+		]);
+	});
+
+	it("keeps text after the cursor in the quote", () => {
+		expect(apply(["> before after", "> next"], 0, 9)).toEqual([
+			"> before ",
+			...quoted("> "),
+			"> after",
+			"> next",
+		]);
+	});
+
 	it.each([
 		["a thematic break", "- - -", 5],
 		["a top-level paragraph", "text", 4],
