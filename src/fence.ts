@@ -408,8 +408,17 @@ function findClose(
 		);
 		quotedColumn = textColumns(NESTED_LIST_HEAD_RE.exec(inner)?.[0] ?? "");
 	}
+	// `- > ~~~` at the top level: the quote lives in the list item, so a line
+	// short of the item's content column leaves both, even if it is quoted (#606).
+	const quoteItemColumn =
+		depth === 0 && open.quoteAfterList
+			? textColumns(NESTED_LIST_HEAD_RE.exec(lines[openLine] ?? "")?.[0] ?? "")
+			: 0;
 	for (let j = openLine + 1; j < lines.length; j++) {
 		const line = lines[j] ?? "";
+		if (leadingColumns(line) < quoteItemColumn) {
+			return { closeLine: -1, end: j };
+		}
 		if (depth > 0 && quoteDepth(line) < depth) {
 			return { closeLine: -1, end: j };
 		}
