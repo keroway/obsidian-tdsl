@@ -450,6 +450,46 @@ describe("horizontal-only wheel input (#358)", () => {
 	});
 });
 
+describe("wheel at a zoom limit (#612)", () => {
+	function wheel(initialViewBox: string, deltaY: number) {
+		const { TdslFullscreenModal } = loadFullscreenModal();
+		const source = makeSvg("0 0 800 400");
+		source.dataset.tdslFullViewBox = "0 0 800 400";
+		source.setAttribute("viewBox", initialViewBox);
+		const modal = new TdslFullscreenModal({}, source);
+		modal.onOpen();
+		const clone = modal.contentEl.querySelector("svg") as SVGSVGElement;
+		Object.defineProperty(clone, "getBoundingClientRect", {
+			value: () => ({ left: 0, top: 0, width: 800, height: 400 }),
+		});
+		const event = new WheelEvent("wheel", { deltaY, cancelable: true });
+		Object.defineProperty(event, "clientX", { value: 400 });
+		Object.defineProperty(event, "clientY", { value: 200 });
+		clone.dispatchEvent(event);
+		return { event, viewBox: clone.getAttribute("viewBox") };
+	}
+
+	it.each([
+		["zoom out on the whole diagram", "0 0 800 400", 100],
+		["zoom in at the maximum", "350 175 100 50", -100],
+	])("leaves the event to the page: %s", (_name, initial, deltaY) => {
+		const { event, viewBox } = wheel(initial, deltaY);
+
+		expect(viewBox).toBe(initial);
+		expect(event.defaultPrevented).toBe(false);
+	});
+
+	it.each([
+		["zoom in from the whole diagram", "0 0 800 400", -100],
+		["zoom out from a zoomed view", "200 100 400 200", 100],
+	])("consumes the event: %s", (_name, initial, deltaY) => {
+		const { event, viewBox } = wheel(initial, deltaY);
+
+		expect(viewBox).not.toBe(initial);
+		expect(event.defaultPrevented).toBe(true);
+	});
+});
+
 describe("pan/zoom CSS gating (#312)", () => {
 	it("marks the fullscreen wrapper pannable once pan/zoom is wired", () => {
 		const { TdslFullscreenModal } = loadFullscreenModal();

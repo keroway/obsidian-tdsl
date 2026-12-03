@@ -112,7 +112,10 @@ import mainSource from "./main.ts?raw";
 // Raised by 16 (issue #602): loadSettings() falls back to defaults when
 // loadData() rejects and saveSettings() then skips persisting. It cannot be
 // extracted — both need the live Plugin instance's loadData/saveData.
-const MAIN_TS_LINE_BUDGET = 1371;
+// Raised by 2 (issue #612): setupPanZoom()'s wheel handler cancels the event only
+// when zoomViewBox() actually changes the view. It cannot be extracted — the
+// handler closes over setupPanZoom()'s viewBox state.
+const MAIN_TS_LINE_BUDGET = 1373;
 
 describe("src/main.ts size budget", () => {
 	const lineCount = mainSource.split("\n").length - 1;

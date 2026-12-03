@@ -845,7 +845,6 @@ function setupPanZoom(wrapper: HTMLElement, svg: SVGSVGElement): void {
 		"wheel",
 		(ev) => {
 			if (ev.deltaY === 0) return; // horizontal-only input is not a zoom (#358)
-			ev.preventDefault();
 			const focus = viewBoxPointFromClient(
 				svg.getBoundingClientRect(),
 				current,
@@ -853,7 +852,10 @@ function setupPanZoom(wrapper: HTMLElement, svg: SVGSVGElement): void {
 			);
 			if (!focus) return; // zero-sized / non-finite: keep state (#317)
 			const factor = ev.deltaY < 0 ? ZOOM_WHEEL_FACTOR : 1 / ZOOM_WHEEL_FACTOR;
-			apply(zoomViewBox(current, original, factor, focus));
+			const next = zoomViewBox(current, original, factor, focus);
+			if (next === current) return; // at a zoom limit: let the note scroll (#612)
+			ev.preventDefault();
+			apply(next);
 		},
 		{ passive: false },
 	);
