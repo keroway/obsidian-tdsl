@@ -859,6 +859,31 @@ export function isInsideFrontmatter(
 }
 
 /**
+ * Content column of the unquoted list item that text at (`line`, `ch`) belongs
+ * to, on its marker line or an indented continuation line, or 0 outside one. A
+ * block inserted there must be indented this far to stay in the item (#607).
+ */
+export function listItemColumnAt(
+	lines: readonly string[],
+	line: number,
+	ch: number,
+): number {
+	const text = lines[line] ?? "";
+	if (quoteDepth(text) > 0 || THEMATIC_BREAK_RE.test(text)) return 0;
+	const head = NESTED_LIST_HEAD_RE.exec(text)?.[0];
+	if (head !== undefined) {
+		return ch >= head.length ? (listContentColumn(text) ?? 0) : 0;
+	}
+	const indent = leadingColumns(text);
+	const column = enclosingListColumn(lines, line, indent);
+	return column > 0 &&
+		indent >= column &&
+		textColumns(text.slice(0, ch)) >= column
+		? column
+		: 0;
+}
+
+/**
  * Yields every fenced code block outside HTML comments and raw HTML blocks, in
  * document order. A fence marker inside a `<!-- ... -->` comment is hidden
  * text, not a code block, so it is skipped (#434). Comment markers inside a

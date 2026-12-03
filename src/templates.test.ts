@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { listTdslFenceRanges } from "./fence";
 import {
 	filterTemplates,
 	renderTemplateInsertion,
@@ -234,6 +235,61 @@ describe("renderTemplateInsertion", () => {
 		["after a closed pre block", ["<pre>", "x", "</pre>", "After"], 3],
 	])("inserts into the body %s", (_name, doc, line) => {
 		expect(insertionAt(doc, line, doc[line]?.length ?? 0)).not.toBeNull();
+	});
+
+	// #607: an unindented fence would end the list and orphan continuation lines.
+	const fenced = (indent: string) =>
+		renderTemplateSnippet(t)
+			.trimEnd()
+			.split("\n")
+			.map((l) => (l === "" ? l : indent + l));
+	const apply = (doc: string[], line: number, ch: number) => {
+		const lines = [...doc];
+		const current = lines[line] ?? "";
+		lines[line] =
+			current.slice(0, ch) + insertionAt(doc, line, ch) + current.slice(ch);
+		return lines.join("\n").split("\n");
+	};
+	const list = ["- first", "- second", "  continued", "- third"];
+
+	it.each([
+		["a multi-line item's first line", list, 1, "  "],
+		["a continuation line", list, 2, "  "],
+		["an ordered item", ["1. one", "2. two", "3. three"], 1, "   "],
+		["a nested item", ["- a", "  - b", "  - c"], 1, "    "],
+		["a task item", ["- [ ] task", "- next"], 0, "  "],
+		["an empty item", ["- ", "- next"], 0, "  "],
+	])("indents the fence into %s", (_name, doc, line, indent) => {
+		const result = apply(doc, line, doc[line]?.length ?? 0);
+		const block = fenced(indent);
+		expect(result).toEqual([
+			...doc.slice(0, line + 1),
+			...block,
+			...doc.slice(line + 1),
+		]);
+		expect(listTdslFenceRanges(result)).toEqual([
+			{
+				openLine: line + 1,
+				closeLine: line + block.length,
+				prefix: indent,
+			},
+		]);
+	});
+
+	it("keeps text after the cursor in the list item", () => {
+		expect(apply(["- before after", "- next"], 0, 8)).toEqual([
+			"- before",
+			...fenced("  "),
+			"   after",
+			"- next",
+		]);
+	});
+
+	it.each([
+		["a thematic break", "- - -", 5],
+		["a top-level paragraph", "text", 4],
+	])("does not indent after %s", (_name, line, ch) => {
+		expect(insert(line, ch)[1]).toBe("```tdsl");
 	});
 
 	it("inserts the bare snippet at the start of a line", () => {
