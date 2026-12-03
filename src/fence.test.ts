@@ -1698,3 +1698,31 @@ describe("close fence followed by non-ASCII whitespace (#598)", () => {
 		expect(listTdslFenceRanges(lines)).toMatchObject([{ closeLine: 2 }]);
 	});
 });
+
+describe("line outside the list item cannot continue its quote (#606)", () => {
+	const lines = [
+		"- > ~~~tdsl",
+		'  > timeline "Demo" { unit year; range 0..100; }',
+		" > // Outside quote",
+		" > ~~~",
+		"Outside body",
+		" > ~~~",
+	];
+
+	it("ends the unclosed fence at the first line that leaves the item", () => {
+		expect(findTdslFenceAtCursor(lines, 1)).toEqual({
+			status: "missing-close",
+		});
+		expect(findTdslFenceAtCursor(lines, 2)).toEqual({
+			status: "not-in-block",
+		});
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+
+	it.each(["- - > ~~~tdsl", "1. > ~~~tdsl", "  - > ~~~tdsl"])(
+		"measures the item column of %s",
+		(open) => {
+			expect(listTdslFenceRanges([open, "  > ~~~"])).toEqual([]);
+		},
+	);
+});
