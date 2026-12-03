@@ -1054,7 +1054,9 @@ class TdslSettingTab extends PluginSettingTab {
 			this.scaleInput?.setValue(correction.fieldValue);
 			new Notice(correction.notice);
 		}
-		void this.plugin.saveSettings();
+		// Save through debouncedSave so a pending lane height shares this one save.
+		this.debouncedSave();
+		this.debouncedSave.flush();
 	}, 400);
 
 	constructor(app: App, plugin: TimelineDslPlugin) {
@@ -1078,8 +1080,8 @@ class TdslSettingTab extends PluginSettingTab {
 	 * moment (or not at all, if unload follows).
 	 */
 	hide(): void {
+		this.debouncedScaleCommit.flush(); // First: it saves all pending (#614).
 		this.debouncedSave.flush();
-		this.debouncedScaleCommit.flush();
 		super.hide();
 	}
 
