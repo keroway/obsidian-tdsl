@@ -13,6 +13,7 @@
 import {
 	isInsideCodeBlock,
 	isInsideFrontmatter,
+	listItemColumnAt,
 	listTdslFenceRanges,
 } from "./fence";
 
@@ -153,7 +154,8 @@ export function renderTemplateSnippet(template: TimelineTemplate): string {
  *
  * A fence only opens when it starts a line, so when text precedes the cursor
  * the snippet is prefixed with a newline to keep the opening fence on its own
- * line instead of gluing it onto the existing text.
+ * line instead of gluing it onto the existing text. Inside a list item the
+ * whole fence is indented to the item's content column.
  *
  * Returns `null` when the cursor is inside an existing code block: the
  * snippet's closing fence would end that block early (#575). Also `null` inside
@@ -171,7 +173,16 @@ export function renderTemplateInsertion(
 	if (isInsideCodeBlock(lines, line, ch)) return null;
 	const snippet = renderTemplateSnippet(template);
 	const before = editor.getLine(line).slice(0, ch);
-	const text = before.length > 0 ? `\n${snippet}` : snippet;
+	const column = listItemColumnAt(lines, line, ch);
+	let text = before.length > 0 ? `\n${snippet}` : snippet;
+	if (column > 0) {
+		// Indent into the list item so later lines stay in the same list (#607).
+		const indent = " ".repeat(column);
+		text = `\n${snippet.trimEnd().replace(/^(?=.)/gm, indent)}`;
+		// Text after the cursor continues the item on its own line; at the end of
+		// the line, a trailing newline would only add a blank line to the list.
+		if (ch < editor.getLine(line).length) text += `\n${indent}`;
+	}
 	// Probe the resulting document with the same scanner that detects fences, so
 	// insertion and detection cannot disagree about hidden regions.
 	const result = [...lines];
