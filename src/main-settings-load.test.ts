@@ -137,3 +137,20 @@ describe("TimelineDslPlugin startup when settings load (#602)", () => {
 		consoleError.mockRestore();
 	});
 });
+
+describe("TimelineDslPlugin when saving settings fails (#608)", () => {
+	it("reports the failure and still re-renders open previews", async () => {
+		const error = new Error("write failed");
+		const t = setup(async () => null);
+		t.saveData.mockRejectedValue(error);
+		await t.plugin.onload();
+
+		await t.plugin.saveSettings();
+
+		expect(t.logError).toHaveBeenCalledWith("save settings", error);
+		expect(t.notice).toHaveBeenCalledWith(
+			"Timeline DSL: Could not save settings.",
+		);
+		expect(t.iterateAllLeaves).toHaveBeenCalledTimes(1);
+	});
+});

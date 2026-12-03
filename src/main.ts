@@ -999,9 +999,9 @@ export default class TimelineDslPlugin extends Plugin {
 			try {
 				await this.saveData(this.settings);
 			} catch (e) {
+				// The in-memory change stays in effect, so still re-render below.
 				logError("save settings", e);
 				new Notice("Timeline DSL: Could not save settings.");
-				return;
 			}
 		}
 		// Re-render all open Markdown previews so the new settings take effect
