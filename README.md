@@ -174,8 +174,11 @@ span main 1603..1868 "Edo period" {
 | `origin` | bare identifier such as `manual` or `import` (a quoted string is a syntax error) | describes where the item came from, e.g. `origin manual;` |
 
 `note` and `link` are surfaced through the item's `<title>`, `aria-label` and
-`data-tdsl-tooltip` attributes, so they show up as a native browser tooltip on
-hover and are announced by screen readers.
+`data-tdsl-tooltip` attributes. In the Obsidian preview (both in the note and in
+Fullscreen), hovering an item or focusing it with the keyboard shows the
+`data-tdsl-tooltip` content in the plugin's own tooltip. The item's `<title>` is
+removed to avoid a duplicate native browser tooltip, while `aria-label` is kept
+as the item's accessible name for screen readers.
 
 #### Rendering options (`//!` directives)
 
