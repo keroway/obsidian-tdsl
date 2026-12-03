@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Templates** — `Insert timeline template` inside a block quote or callout now repeats the quote markers (and any quoted list indent) on every line, so the quote is no longer split ([#618](https://github.com/keroway/obsidian-tdsl/issues/618))
 - **Versioning** — `pnpm version` now fails without writing anything when `versions.json` is not a JSON object or cannot be parsed ([#619](https://github.com/keroway/obsidian-tdsl/issues/619))
 - **Settings** — closing the settings tab before the scale and lane height inputs are committed now saves and re-renders once, with both final values ([#614](https://github.com/keroway/obsidian-tdsl/issues/614))
 - **Preview** — an `import wikidata` block is now reported by a single "not executed" notice with its line, instead of an English notice plus the renderer's info line ([#613](https://github.com/keroway/obsidian-tdsl/issues/613))

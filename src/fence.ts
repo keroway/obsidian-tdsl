@@ -863,7 +863,7 @@ export function isInsideFrontmatter(
  * to, on its marker line or an indented continuation line, or 0 outside one. A
  * block inserted there must be indented this far to stay in the item (#607).
  */
-export function listItemColumnAt(
+function listItemColumnAt(
 	lines: readonly string[],
 	line: number,
 	ch: number,
@@ -881,6 +881,41 @@ export function listItemColumnAt(
 		textColumns(text.slice(0, ch)) >= column
 		? column
 		: 0;
+}
+
+/**
+ * Continuation prefix of the blockquote (and list item inside it) that text at
+ * (`line`, `ch`) belongs to, or the list item indent outside a quote. A block
+ * inserted there must repeat it on every line to stay in the same container
+ * (#607, #618). `""` at the top level and before the last `>` marker.
+ */
+export function containerPrefixAt(
+	lines: readonly string[],
+	line: number,
+	ch: number,
+): string {
+	const text = lines[line] ?? "";
+	const quote = /^(?:[ \t]*>[ \t]?)+/.exec(text)?.[0];
+	if (quote === undefined) {
+		return " ".repeat(listItemColumnAt(lines, line, ch));
+	}
+	if (ch < quote.trimEnd().length) return "";
+	const depth = quoteDepth(text);
+	// List items are resolved within this quote only, with its markers removed.
+	let start = line;
+	while (start > 0 && quoteDepth(lines[start - 1] ?? "") >= depth) start--;
+	const inner = lines
+		.slice(start, line + 1)
+		.map((l) =>
+			l.replace(new RegExp(`^(?:[ \\t]*>[ \\t]?){${depth}}`), () => ""),
+		);
+	const column = listItemColumnAt(
+		inner,
+		line - start,
+		Math.max(0, ch - quote.length),
+	);
+	const marker = quote.endsWith(">") ? `${quote} ` : quote;
+	return marker + " ".repeat(column);
 }
 
 /**
