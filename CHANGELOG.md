@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Preview** — an `import wikidata` block is now reported by a single "not executed" notice with its line, instead of an English notice plus the renderer's info line ([#613](https://github.com/keroway/obsidian-tdsl/issues/613))
 - **Pan/zoom** — a wheel event that cannot change the zoom (zooming out on the whole diagram, or in at the maximum) is no longer cancelled, so the note keeps scrolling ([#612](https://github.com/keroway/obsidian-tdsl/issues/612))
 - **Settings** — when saving settings fails, open previews now re-render with the in-session change instead of staying on the previous settings ([#608](https://github.com/keroway/obsidian-tdsl/issues/608))
 - **Editor** — an unclosed `tdsl` fence in a quote opened on a list item line now ends where the item does, so formatting no longer pulls a following quote outside the list into the block ([#606](https://github.com/keroway/obsidian-tdsl/issues/606))

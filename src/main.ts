@@ -77,7 +77,6 @@ import {
 	filterErrors,
 	filterInfos,
 	filterWarnings,
-	hasWikidataImport,
 	isRecognizedLaneHeightInput,
 	lintIssueParts,
 	parseDiagnostics,
@@ -91,6 +90,7 @@ import {
 	resolveUniqueVaultPath,
 	SYNTAX_REFERENCE_URL,
 	sanitizeSettings,
+	splitWikidataNotices,
 	type TdslSettings,
 } from "./utils";
 import { createWasmInitializer } from "./wasm-init";
@@ -209,23 +209,21 @@ class TdslPreview extends MarkdownRenderChild {
 			if (this.settings.panZoom) setupPanZoom(wrapper, adopted);
 
 			// Warn when import wikidata blocks are silently skipped (no network in browser).
-			if (hasWikidataImport(this.source)) {
-				const notice = wrapper.createDiv({ cls: "tdsl-notice" });
-				notice.createSpan({ text: "⚠ " });
-				notice.createSpan({
-					text: "`import wikidata` is not executed inside Obsidian. Only static items are shown.",
-				});
-			}
+			const { wikidata, others } = splitWikidataNotices(
+				this.source,
+				filterInfos(cached.diagnostics),
+			);
 
 			// Diagnostics are cached with SVG so a hit has the same non-error UI.
 			// Ignored `//!` directives derive from the source (cache key): recompute (#517).
 			for (const d of [
+				...wikidata,
 				...collectIgnoredDirectives(this.source),
 				...filterWarnings(cached.diagnostics),
 			]) {
 				this.showNotice(wrapper, "warning", d);
 			}
-			for (const d of filterInfos(cached.diagnostics)) {
+			for (const d of others) {
 				this.showNotice(wrapper, "info", d);
 			}
 

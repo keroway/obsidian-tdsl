@@ -489,6 +489,40 @@ export function hasWikidataImport(source: string): boolean {
 	return /(?<![\w$])import\s+wikidata\b/.test(blanked);
 }
 
+const WIKIDATA_NOTICE =
+	"`import wikidata` is not executed inside Obsidian. Only static items are shown.";
+/** Start of the renderer's "Wikidata fetch is not run in the browser" info. */
+const WIKIDATA_INFO_PREFIX = "Wikidata fetch はブラウザ環境では実行されません";
+
+/**
+ * Merges the renderer's Wikidata info with the plugin's own notice so each
+ * import is reported once (#613). The renderer's line position is kept; the
+ * position-less fallback is used only when it reported none.
+ */
+export function splitWikidataNotices(
+	source: string,
+	infos: Diagnostic[],
+): { wikidata: Diagnostic[]; others: Diagnostic[] } {
+	const wikidata: Diagnostic[] = [];
+	const others: Diagnostic[] = [];
+	for (const d of infos) {
+		if (d.message.startsWith(WIKIDATA_INFO_PREFIX)) {
+			wikidata.push({ ...d, message: WIKIDATA_NOTICE });
+		} else {
+			others.push(d);
+		}
+	}
+	if (wikidata.length === 0 && hasWikidataImport(source)) {
+		wikidata.push({
+			severity: "info",
+			message: WIKIDATA_NOTICE,
+			line: 0,
+			col: 0,
+		});
+	}
+	return { wikidata, others };
+}
+
 /** Extracts the timeline title from a `timeline "..."` line, or null. */
 export function extractTimelineTitle(source: string): string | null {
 	// 本体は「エスケープ以外の文字」か「バックスラッシュ + 任意の1文字」の繰り返し。
