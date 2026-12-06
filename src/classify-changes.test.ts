@@ -50,7 +50,7 @@ describe("classify-changes.sh", () => {
 		[["vitest.config.ts"], ["test", "lint", "typecheck"]],
 		[["tsconfig.json"], ["lint", "typecheck"]],
 		[["biome.json"], ["lint"]],
-		[["version-bump.mjs"], ["lint"]],
+		[["version-bump.mjs"], ["test", "lint"]],
 		// #514: src/version-consistency.test.ts が両ファイルを直接読むので test も必要
 		[["manifest.json"], ["test", "lint"]],
 		[["versions.json"], ["test", "lint"]],

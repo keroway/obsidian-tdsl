@@ -53,7 +53,12 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 		lint=true
 		typecheck=true
 		;;
-	biome.json | version-bump.mjs)
+	biome.json)
+		lint=true
+		;;
+	# src/version-bump.test.ts がこのスクリプトを子プロセスで実行して版同期を検査する（#622）。
+	version-bump.mjs)
+		test=true
 		lint=true
 		;;
 	# src/version-consistency.test.ts が両ファイルを直接読んで版の整合を検査する（#514）。
