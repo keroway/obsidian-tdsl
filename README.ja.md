@@ -72,8 +72,8 @@ timeline "中国王朝" {
 `unit` には `year`（年）、`month`（月）、`day`（日）、`hour`（時）、`minute`（分）、
 `second`（秒）を指定できます。
 
-`calendar` は省略可能で、`proleptic_gregorian`（既定）または `julian` を指定できます。
-日付リテラルの解釈に影響し、省略時は `proleptic_gregorian` と同等です。
+`calendar` は省略可能で、指定できる値は `proleptic_gregorian`（既定）だけです。
+`julian` を含むそれ以外の値はエラーになります。
 
 `unit month` のときは範囲を `YYYY-MM`（例: `2026-01`）で、`unit day` のときは
 `YYYY-MM-DD`（例: `2026-03-01`）で書きます:

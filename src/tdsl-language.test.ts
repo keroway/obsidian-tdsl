@@ -1,5 +1,7 @@
+import { readFileSync } from "node:fs";
 import { syntaxTree } from "@codemirror/language";
 import { EditorState } from "@codemirror/state";
+import { check_source, initSync } from "@keroway/tdsl-wasm";
 import { describe, expect, it } from "vitest";
 import { tdslLanguage } from "./tdsl-language";
 
@@ -86,6 +88,23 @@ describe("tdslLanguage tokenizer", () => {
 		expect(significantTokens("proleptic_gregorian")).toEqual([
 			["modifier", "proleptic_gregorian"],
 		]);
+	});
+
+	// julian を着色しない前提。このテストが落ちたら（上流が julian に対応したら）
+	// MISC_KEYWORDS と README の calendar の説明を一緒に更新する。
+	it("leaves julian unhighlighted because the bundled WASM rejects it (#632)", () => {
+		initSync({
+			module: readFileSync("node_modules/@keroway/tdsl-wasm/tdsl_wasm_bg.wasm"),
+		});
+		const check = (calendar: string) =>
+			JSON.parse(
+				check_source(
+					`timeline "T" { unit year; calendar ${calendar}; range 0..100; }`,
+				),
+			);
+		expect(check("proleptic_gregorian")).toEqual([]);
+		expect(check("julian")).toMatchObject([{ severity: "error" }]);
+		expect(significantTokens("julian")).toEqual([]);
 	});
 
 	it("does not classify removed keywords (era / target_type / target_lane) as keywords", () => {

@@ -73,8 +73,8 @@ timeline "Chinese Dynasties" {
 
 `unit` accepts `year`, `month`, `day`, `hour`, `minute`, or `second`.
 
-`calendar` is optional and accepts `proleptic_gregorian` (default) or `julian`.
-It affects how date literals are interpreted; omitting it is equivalent to `proleptic_gregorian`.
+`calendar` is optional, and the only supported value is `proleptic_gregorian` (the default).
+Any other value, including `julian`, is reported as an error.
 
 For `unit month`, write the bounds as `YYYY-MM` (e.g. `2026-01`). For `unit day`,
 write them as `YYYY-MM-DD` (e.g. `2026-03-01`):
