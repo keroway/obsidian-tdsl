@@ -4,8 +4,8 @@
 
 | Version | Supported |
 | ------- | --------- |
-| 1.0.x   | ✓         |
-| < 1.0.0 | ✗         |
+| 1.1.x   | ✓         |
+| < 1.1.0 | ✗         |
 
 ## Reporting a Vulnerability
 
@@ -35,4 +35,4 @@ If you believe the vulnerability originates in the parsing or rendering logic (n
 This plugin runs entirely client-side inside Obsidian. It processes `.tdsl` code blocks and renders SVG previews using a WebAssembly module. There is no server component, no network requests at runtime, and no authentication.
 
 Known non-issues:
-- `import wikidata` blocks in `.tdsl` are silently skipped inside Obsidian (no network calls are made).
+- `import wikidata` blocks in `.tdsl` are not executed inside Obsidian (no network calls are made). The preview shows a notice and renders only the static items.

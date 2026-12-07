@@ -23,4 +23,28 @@ describe("version consistency", () => {
 	it("versions.json の最新エントリの値が manifest.json の minAppVersion と一致する", () => {
 		expect(versions[manifest.version as string]).toBe(manifest.minAppVersion);
 	});
+
+	it("SECURITY.md の対応系列が manifest.json の major.minor を含む", () => {
+		const supported = [
+			...readFileSync("SECURITY.md", "utf8").matchAll(
+				/^\|\s*(\d+\.\d+)\.x\s*\|\s*✓\s*\|/gm,
+			),
+		].map((m) => m[1]);
+		const [major, minor] = (manifest.version as string).split(".");
+		expect(supported).toContain(`${major}.${minor}`);
+	});
+
+	it("THIRD-PARTY-NOTICES.md の版が package.json の dependencies と一致する", () => {
+		const { dependencies } = JSON.parse(
+			readFileSync("package.json", "utf8"),
+		) as { dependencies: Record<string, string> };
+		const notices = Object.fromEntries(
+			[
+				...readFileSync("THIRD-PARTY-NOTICES.md", "utf8").matchAll(
+					/^## (\S+)\n\n- \*\*Version\*\*: (\S+)$/gm,
+				),
+			].map((m) => [m[1], m[2]]),
+		);
+		expect(notices).toEqual(dependencies);
+	});
 });

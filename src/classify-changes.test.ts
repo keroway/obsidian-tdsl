@@ -56,6 +56,9 @@ describe("classify-changes.sh", () => {
 		[["versions.json"], ["test", "lint"]],
 		// #401: src/export-styles.test.ts が styles.css を直接読むので test も必要
 		[["styles.css"], ["test", "lint"]],
+		// #630: src/version-consistency.test.ts が両ファイルを直接読むので test も必要
+		[["SECURITY.md"], ["test", "typos"]],
+		[["THIRD-PARTY-NOTICES.md"], ["test", "typos"]],
 		[["README.md"], ["typos"]],
 		[["docs/guide.md"], ["typos"]],
 		[["_typos.toml"], ["typos"]],
