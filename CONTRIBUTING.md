@@ -102,16 +102,15 @@ Key functions used from `@keroway/tdsl-wasm`:
 
 ## CI
 
-The `.github/workflows/ci.yml` workflow runs on every push and pull request to `main`. It first classifies the changed files, then runs only the checks that can be affected:
+The `.github/workflows/ci.yml` workflow runs on every push and pull request to `main`, and on a weekly schedule that runs only the audit. For pushes and pull requests it first classifies the changed files, then runs only the jobs that can be affected, out of `test`, `lint`, `typecheck`, `build`, `audit`, and `typos`.
 
-- `src/**` runs tests, formatting/linting, type checking, and the build.
-- Dependency metadata (`package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`) runs all five checks, including the audit.
-- CSS, manifest, version metadata, and Biome configuration run formatting/linting only.
-- `esbuild.config.mjs` enables formatting/linting and the build; `tsconfig.json` enables formatting/linting and type checking; `vitest.config.ts` enables tests, formatting/linting, and type checking.
-- CI workflow (`.github/workflows/ci.yml`) and runtime-version (`mise.toml`) changes run all five checks.
-- Documentation-only changes do not set up Node or install dependencies.
+The mapping from paths to jobs lives in [`scripts/classify-changes.sh`](scripts/classify-changes.sh), which is the source of truth; `src/classify-changes.test.ts` pins its behaviour. Keep these rules in mind:
 
-The individual checks are `pnpm run test:coverage` (enforces the coverage thresholds in `vitest.config.ts`), `pnpm run format:check`, `pnpm run lint`, `pnpm run typecheck`, `pnpm run build`, and `pnpm audit --audit-level high`; the build job also verifies that `main.js` is produced. The jobs retain their existing names, so repository required-check rules continue to work. All checks selected for a change must pass before merging.
+- A path the script does not recognise runs all six jobs, so a new kind of file is never skipped silently.
+- Some files outside `src/` are read by tests and therefore run `test` (for example `manifest.json`, `styles.css`, and `SECURITY.md`).
+- Most other documentation changes run only `typos`, which does not set up Node or install dependencies.
+
+The individual checks are `pnpm run test:coverage` (enforces the coverage thresholds in `vitest.config.ts`), `pnpm run format:check`, `pnpm run lint`, `pnpm run typecheck`, `pnpm run build`, `pnpm audit --audit-level high`, and the `crate-ci/typos` spell check; the build job also verifies that `main.js` is produced. The jobs retain their existing names, so repository required-check rules continue to work. All checks selected for a change must pass before merging.
 
 ## Commit conventions
 
