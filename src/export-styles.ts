@@ -186,6 +186,9 @@ export function buildExportStyles(theme: string | undefined): string {
 		buildLaneVarsRule(theme),
 		`.tdsl-lane-band-even{fill:${p.bandEven}}`,
 		`.tdsl-lane-band-odd{fill:${p.bandOdd}}`,
+		// `layout_style: group-bands` backgrounds, same colours as lane bands (#636).
+		`.tdsl-group-band-even{fill:${p.bandEven}}`,
+		`.tdsl-group-band-odd{fill:${p.bandOdd}}`,
 		stroke("tdsl-axis-baseline"),
 		stroke("tdsl-axis-tick"),
 		stroke("tdsl-axis-month-tick"),

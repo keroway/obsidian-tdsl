@@ -163,10 +163,12 @@
  * `body.theme-dark`. Category colours (lane fills, `--tdsl-lane-N` below) stay
  * a fixed palette independent of theme, same as Mermaid.
  */
-.tdsl-preview .tdsl-lane-band-even {
+.tdsl-preview .tdsl-lane-band-even,
+.tdsl-preview .tdsl-group-band-even {
 	fill: var(--background-primary);
 }
-.tdsl-preview .tdsl-lane-band-odd {
+.tdsl-preview .tdsl-lane-band-odd,
+.tdsl-preview .tdsl-group-band-odd {
 	fill: var(--background-secondary);
 }
 
@@ -262,10 +264,12 @@
  * mirror export-styles.ts (kept in sync by export-styles.test.ts). Without the
  * attribute the Obsidian variables above keep driving light/dark.
  */
-.tdsl-preview[data-tdsl-theme] .tdsl-lane-band-even {
+.tdsl-preview[data-tdsl-theme] .tdsl-lane-band-even,
+.tdsl-preview[data-tdsl-theme] .tdsl-group-band-even {
 	fill: #ffffff;
 }
-.tdsl-preview[data-tdsl-theme] .tdsl-lane-band-odd {
+.tdsl-preview[data-tdsl-theme] .tdsl-lane-band-odd,
+.tdsl-preview[data-tdsl-theme] .tdsl-group-band-odd {
 	fill: #f5f6f8;
 }
 .tdsl-preview[data-tdsl-theme] .tdsl-axis-baseline,
@@ -296,10 +300,12 @@
 	fill: #f5f6f8;
 }
 
-.tdsl-preview[data-tdsl-theme="dark"] .tdsl-lane-band-even {
+.tdsl-preview[data-tdsl-theme="dark"] .tdsl-lane-band-even,
+.tdsl-preview[data-tdsl-theme="dark"] .tdsl-group-band-even {
 	fill: #1e1e1e;
 }
-.tdsl-preview[data-tdsl-theme="dark"] .tdsl-lane-band-odd {
+.tdsl-preview[data-tdsl-theme="dark"] .tdsl-lane-band-odd,
+.tdsl-preview[data-tdsl-theme="dark"] .tdsl-group-band-odd {
 	fill: #262626;
 }
 .tdsl-preview[data-tdsl-theme="dark"] .tdsl-axis-baseline,
@@ -331,10 +337,12 @@
 }
 
 /* pastel / print (#433). Keep in sync with export-styles.ts. */
-.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-lane-band-even {
+.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-lane-band-even,
+.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-group-band-even {
 	fill: #fffaf3;
 }
-.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-lane-band-odd {
+.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-lane-band-odd,
+.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-group-band-odd {
 	fill: #f7efe4;
 }
 .tdsl-preview[data-tdsl-theme="pastel"] .tdsl-axis-baseline,
@@ -366,7 +374,9 @@
 }
 
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-lane-band-even,
-.tdsl-preview[data-tdsl-theme="print"] .tdsl-lane-band-odd {
+.tdsl-preview[data-tdsl-theme="print"] .tdsl-lane-band-odd,
+.tdsl-preview[data-tdsl-theme="print"] .tdsl-group-band-even,
+.tdsl-preview[data-tdsl-theme="print"] .tdsl-group-band-odd {
 	fill: #ffffff;
 }
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-axis-baseline,
@@ -409,7 +419,9 @@
 	.tdsl-preview .tdsl-event-range,
 	.tdsl-preview .tdsl-event-dot,
 	.tdsl-preview .tdsl-lane-band-even,
-	.tdsl-preview .tdsl-lane-band-odd {
+	.tdsl-preview .tdsl-lane-band-odd,
+	.tdsl-preview .tdsl-group-band-even,
+	.tdsl-preview .tdsl-group-band-odd {
 		forced-color-adjust: none;
 	}
 }
