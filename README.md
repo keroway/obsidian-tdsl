@@ -248,6 +248,8 @@ In addition to the Markdown code-block preview, the plugin adds three commands t
 | `Fix lint issues in current tdsl block` | Cursor inside a ` ```tdsl ` block | Applies auto-fixable lint rules (such as `missing_id`) to the current block. Does nothing if there are no fixable issues. **Requires the cursor to be inside the block.** |
 | `Insert timeline template` | Anywhere outside a code block, comment, HTML block and the frontmatter | Opens a picker that inserts a starter timeline (`Historical eras`, `Project plan`, `Life of a person`, or `Reading log`) at the cursor position. No existing block is needed; inside a code block, a comment (`%%` or HTML), a raw HTML block or the frontmatter nothing is inserted and a notice is shown. |
 
+`Format current tdsl block` and `Fix lint issues in current tdsl block` keep comments and `//!` directives, but may move them: a comment inside a block can end up after it, and trailing comments can be joined onto one line. If the result would no longer parse (for example, a multi-line `/* */` comment joined behind a `//` comment), the block is left unchanged and a notice is shown.
+
 ### Timeline toolbar
 
 Every rendered timeline shows a toolbar (`role="toolbar"`) with these actions:
