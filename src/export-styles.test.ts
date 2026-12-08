@@ -258,6 +258,94 @@ describe("axis day label colour beats the renderer's own CSS (#450)", () => {
 	);
 });
 
+describe("group-bands backgrounds are painted (#636)", () => {
+	const source =
+		'timeline "T" { unit year; range 1..10; } group "G" { lane "A" as a {} } group "H" { lane "B" as b {} } span a 1..2 "X" {}; span b 3..4 "Y" {};';
+	const css = readFileSync("styles.css", "utf8");
+
+	const render = async (theme: string) => {
+		const wasm = await import("@keroway/tdsl-wasm");
+		wasm.initSync({
+			module: readFileSync("node_modules/@keroway/tdsl-wasm/tdsl_wasm_bg.wasm"),
+		});
+		const opts = new wasm.JsRenderOptions();
+		opts.theme = theme;
+		opts.layout_style = "group-bands";
+		return wasm.render_svg_from_source_with_options(source, 0, opts);
+	};
+
+	const fills = () =>
+		["even", "odd"].map((parity) => {
+			const band = document.querySelector(`.tdsl-group-band-${parity}`);
+			expect(band).not.toBeNull();
+			return getComputedStyle(band as Element).fill;
+		});
+
+	const mount = (svg: string) => {
+		const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+		return document.adoptNode(doc.documentElement);
+	};
+
+	it("draws the bands behind the items, so an opaque fill hides nothing", async () => {
+		const svg = mount(await render("default"));
+		const bands = [...svg.querySelectorAll("[class^='tdsl-group-band-']")];
+		const item = svg.querySelector(".tdsl-span");
+		expect(bands).toHaveLength(2);
+		expect(item).not.toBeNull();
+		for (const band of bands) {
+			expect(
+				band.compareDocumentPosition(item as Element) &
+					Node.DOCUMENT_POSITION_FOLLOWING,
+			).toBeTruthy();
+		}
+	});
+
+	const cases = [
+		["default", "#ffffff", "#f5f6f8"],
+		["dark", "#1e1e1e", "#262626"],
+		["pastel", "#fffaf3", "#f7efe4"],
+		["print", "#ffffff", "#ffffff"],
+	] as const;
+
+	it.each(cases)("%s export paints both bands", async (theme, even, odd) => {
+		document.head.innerHTML = "";
+		document.body.replaceChildren(
+			mount(embedExportStyles(await render(theme), theme)),
+		);
+		expect(fills()).toEqual([even, odd]);
+		document.body.replaceChildren();
+	});
+
+	const preview = async (theme: string) => {
+		document.head.innerHTML = "";
+		const style = document.createElement("style");
+		style.textContent = css;
+		document.head.appendChild(style);
+		const host = document.createElement("div");
+		host.className = "tdsl-preview";
+		if (theme !== "auto") host.setAttribute("data-tdsl-theme", theme);
+		host.appendChild(mount(await render(theme)));
+		document.body.replaceChildren(host);
+		return host;
+	};
+
+	it.each(cases)("%s preview paints both bands", async (theme, even, odd) => {
+		await preview(theme);
+		expect(fills()).toEqual([even, odd]);
+		document.head.innerHTML = "";
+		document.body.replaceChildren();
+	});
+
+	it("auto preview follows the Obsidian background variables", async () => {
+		const host = await preview("auto");
+		host.style.setProperty("--background-primary", "#010203");
+		host.style.setProperty("--background-secondary", "#040506");
+		expect(fills()).toEqual(["#010203", "#040506"]);
+		document.head.innerHTML = "";
+		document.body.replaceChildren();
+	});
+});
+
 describe("embedExportStyles", () => {
 	it("prepends a <style> carrying the theme palette", () => {
 		const out = embedExportStyles(SVG, "dark");

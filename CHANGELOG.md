@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Theme** — the `group-bands` layout's background bands are now painted like lane bands in the preview and in SVG / PNG exports, instead of having no fill rule ([#636](https://github.com/keroway/obsidian-tdsl/issues/636))
 - **Docs** — the README no longer lists `julian` as a `calendar` value; only `proleptic_gregorian` is supported ([#632](https://github.com/keroway/obsidian-tdsl/issues/632))
 - **Templates** — `Insert timeline template` inside a block quote or callout now repeats the quote markers (and any quoted list indent) on every line, so the quote is no longer split ([#618](https://github.com/keroway/obsidian-tdsl/issues/618))
 - **Versioning** — `pnpm version` now fails without writing anything when `versions.json` is not a JSON object or cannot be parsed ([#619](https://github.com/keroway/obsidian-tdsl/issues/619))
