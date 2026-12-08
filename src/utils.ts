@@ -1122,6 +1122,9 @@ export type FenceTransformPlan =
  * `replace`: replacing text with itself would still push a pointless entry onto
  * the undo stack, and would make the lint-fix command report a fix that never
  * happened.
+ *
+ * A changed result is run through `transform` once more, and rejected as
+ * `error` if that throws.
  */
 export function planFenceTransform(
 	lines: readonly string[],
@@ -1162,6 +1165,18 @@ export function planFenceTransform(
 	// pass almost never (#221).
 	const text = ensureTrailingNewline(result);
 	if (text === ensureTrailingNewline(body)) return { kind: "noop" };
+
+	// The WASM formatter can move a multi-line block comment behind a line
+	// comment, which turns the rest of the block comment into code. Never write
+	// a result that the same transform cannot parse again (#640).
+	try {
+		transform(text);
+	} catch (e) {
+		return {
+			kind: "error",
+			message: `Timeline DSL ${errorLabel} error: the result would not parse, so the block was left unchanged. Check the comments in the block.\n${String(e)}`,
+		};
+	}
 
 	// Restore the nesting prefix stripped by `extractFenceBody` onto every
 	// transformed body line, but not onto the trailing newline terminator
