@@ -180,7 +180,11 @@
 	stroke: var(--background-modifier-border);
 	stroke-width: 1;
 }
-.tdsl-preview .tdsl-axis-month-tick {
+.tdsl-preview .tdsl-axis-month-tick,
+.tdsl-preview .tdsl-axis-day-tick,
+.tdsl-preview .tdsl-axis-hour-tick,
+.tdsl-preview .tdsl-axis-minute-tick,
+.tdsl-preview .tdsl-axis-second-tick {
 	stroke: var(--background-modifier-border);
 	stroke-width: 1;
 }
@@ -275,6 +279,10 @@
 .tdsl-preview[data-tdsl-theme] .tdsl-axis-baseline,
 .tdsl-preview[data-tdsl-theme] .tdsl-axis-tick,
 .tdsl-preview[data-tdsl-theme] .tdsl-axis-month-tick,
+.tdsl-preview[data-tdsl-theme] .tdsl-axis-day-tick,
+.tdsl-preview[data-tdsl-theme] .tdsl-axis-hour-tick,
+.tdsl-preview[data-tdsl-theme] .tdsl-axis-minute-tick,
+.tdsl-preview[data-tdsl-theme] .tdsl-axis-second-tick,
 .tdsl-preview[data-tdsl-theme] .tdsl-group-separator,
 .tdsl-preview[data-tdsl-theme] .tdsl-event-stem {
 	stroke: #e3e5e8;
@@ -311,6 +319,10 @@
 .tdsl-preview[data-tdsl-theme="dark"] .tdsl-axis-baseline,
 .tdsl-preview[data-tdsl-theme="dark"] .tdsl-axis-tick,
 .tdsl-preview[data-tdsl-theme="dark"] .tdsl-axis-month-tick,
+.tdsl-preview[data-tdsl-theme="dark"] .tdsl-axis-day-tick,
+.tdsl-preview[data-tdsl-theme="dark"] .tdsl-axis-hour-tick,
+.tdsl-preview[data-tdsl-theme="dark"] .tdsl-axis-minute-tick,
+.tdsl-preview[data-tdsl-theme="dark"] .tdsl-axis-second-tick,
 .tdsl-preview[data-tdsl-theme="dark"] .tdsl-group-separator,
 .tdsl-preview[data-tdsl-theme="dark"] .tdsl-event-stem {
 	stroke: #3f3f3f;
@@ -348,6 +360,10 @@
 .tdsl-preview[data-tdsl-theme="pastel"] .tdsl-axis-baseline,
 .tdsl-preview[data-tdsl-theme="pastel"] .tdsl-axis-tick,
 .tdsl-preview[data-tdsl-theme="pastel"] .tdsl-axis-month-tick,
+.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-axis-day-tick,
+.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-axis-hour-tick,
+.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-axis-minute-tick,
+.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-axis-second-tick,
 .tdsl-preview[data-tdsl-theme="pastel"] .tdsl-group-separator,
 .tdsl-preview[data-tdsl-theme="pastel"] .tdsl-event-stem {
 	stroke: #e6dccd;
@@ -382,6 +398,10 @@
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-axis-baseline,
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-axis-tick,
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-axis-month-tick,
+.tdsl-preview[data-tdsl-theme="print"] .tdsl-axis-day-tick,
+.tdsl-preview[data-tdsl-theme="print"] .tdsl-axis-hour-tick,
+.tdsl-preview[data-tdsl-theme="print"] .tdsl-axis-minute-tick,
+.tdsl-preview[data-tdsl-theme="print"] .tdsl-axis-second-tick,
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-group-separator,
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-event-stem {
 	stroke: #9a9a9a;

@@ -1,4 +1,5 @@
 import {
+	buildAxisTickRule,
 	buildEventLabelRule,
 	buildExternalLabelRule,
 	buildLaneVarsRule,
@@ -57,6 +58,7 @@ export function embedEventLabelStyle(
 	}
 	const css = [
 		buildLaneVarsRule(theme),
+		buildAxisTickRule(theme),
 		buildExternalLabelRule(theme),
 		buildEventLabelRule(theme),
 		buildPageChromeRule(theme),
