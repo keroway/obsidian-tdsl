@@ -147,6 +147,20 @@ export function buildTableRule(theme: string | undefined): string {
 }
 
 /**
+ * Time axis tick lines (#637). The renderer leaves hour / minute / second ticks
+ * without a stroke and hard-codes light greys for month / day in a later
+ * `<style>`, so the `svg` type selector is needed to outrank it (as in #450).
+ * Shared by SVG exports and the standalone HTML page.
+ */
+export function buildAxisTickRule(theme: string | undefined): string {
+	const p = paletteFor(theme);
+	const selector = ["", "month-", "day-", "hour-", "minute-", "second-"]
+		.map((unit) => `svg .tdsl-axis-${unit}tick`)
+		.join(",");
+	return `${selector}{stroke:${p.line};stroke-width:1}`;
+}
+
+/**
  * Colours for the standalone HTML page's interactive header and legend (#446).
  * The WASM template hard-codes `#fff` / `#fafafa` backgrounds for them while
  * its dark body only lightens the text, leaving light-on-light chrome. Only
@@ -190,8 +204,7 @@ export function buildExportStyles(theme: string | undefined): string {
 		`.tdsl-group-band-even{fill:${p.bandEven}}`,
 		`.tdsl-group-band-odd{fill:${p.bandOdd}}`,
 		stroke("tdsl-axis-baseline"),
-		stroke("tdsl-axis-tick"),
-		stroke("tdsl-axis-month-tick"),
+		buildAxisTickRule(theme),
 		stroke("tdsl-group-separator"),
 		`.tdsl-event-stem{stroke:${p.line};stroke-width:1;stroke-dasharray:2 2}`,
 		`.tdsl-axis-text{fill:${p.textMuted}}`,
