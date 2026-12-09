@@ -37,11 +37,11 @@
 		"esbuild": "^0.28.1",
 		"happy-dom": "^21.0.0",
 		"lefthook": "^2.1.10",
-		"obsidian": "1.14.4",
+		"obsidian": "1.16.0",
 		"typescript": "^7.0.2",
 		"vitest": "^5.0.0"
 	},
-	"packageManager": "pnpm@12.23.0",
+	"packageManager": "pnpm@12.27.0",
 	"dependencies": {
 		"@keroway/tdsl-wasm": "^3.0.0"
 	}
