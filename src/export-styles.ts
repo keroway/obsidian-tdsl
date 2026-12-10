@@ -147,6 +147,19 @@ export function buildTableRule(theme: string | undefined): string {
 }
 
 /**
+ * Static legend colours (#642): the renderer fixes a white box and leaves its
+ * text unfilled. Box and text are always set together so neither theme ends up
+ * unreadable. Shared by SVG exports and the standalone HTML page.
+ */
+export function buildLegendRule(theme: string | undefined): string {
+	const p = paletteFor(theme);
+	return [
+		`.tdsl-static-legend-bg{fill:${p.bandEven};stroke:${p.line}}`,
+		`.tdsl-static-legend-title,.tdsl-static-legend-item{fill:${p.text}}`,
+	].join("\n");
+}
+
+/**
  * Time axis tick lines (#637). The renderer leaves hour / minute / second ticks
  * without a stroke and hard-codes light greys for month / day in a later
  * `<style>`, so the `svg` type selector is needed to outrank it (as in #450).
@@ -225,6 +238,7 @@ export function buildExportStyles(theme: string | undefined): string {
 		// `now`-ended items: dashed outline on the saturated lane colour (#410).
 		".tdsl-item-open-ended .tdsl-span,.tdsl-item-open-ended .tdsl-event-range{stroke:#fff;stroke-width:1;stroke-dasharray:4 2}",
 		buildTableRule(theme),
+		buildLegendRule(theme),
 		// Hit area for hover/click in the preview; must stay invisible.
 		".tdsl-event-hit{fill:transparent}",
 	].join("\n");
