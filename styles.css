@@ -230,6 +230,15 @@
 .tdsl-preview .tdsl-table-cell {
 	fill: var(--text-normal);
 }
+/* Static legend (#642): the renderer fixes a white box and leaves its text unfilled. */
+.tdsl-preview .tdsl-static-legend-bg {
+	fill: var(--background-primary);
+	stroke: var(--background-modifier-border);
+}
+.tdsl-preview .tdsl-static-legend-title,
+.tdsl-preview .tdsl-static-legend-item {
+	fill: var(--text-normal);
+}
 .tdsl-preview .tdsl-group-separator {
 	stroke: var(--background-modifier-border);
 	stroke-width: 1;
@@ -297,9 +306,15 @@
 .tdsl-preview[data-tdsl-theme] .tdsl-lane-label,
 .tdsl-preview[data-tdsl-theme] .tdsl-event-label,
 .tdsl-preview[data-tdsl-theme] .tdsl-item-label-external,
+.tdsl-preview[data-tdsl-theme] .tdsl-static-legend-title,
+.tdsl-preview[data-tdsl-theme] .tdsl-static-legend-item,
 .tdsl-preview[data-tdsl-theme] .tdsl-table-header,
 .tdsl-preview[data-tdsl-theme] .tdsl-table-cell {
 	fill: #222222;
+}
+.tdsl-preview[data-tdsl-theme] .tdsl-static-legend-bg {
+	fill: #ffffff;
+	stroke: #e3e5e8;
 }
 .tdsl-preview[data-tdsl-theme] .tdsl-table-header-bg {
 	fill: #e3e5e8;
@@ -337,9 +352,15 @@
 .tdsl-preview[data-tdsl-theme="dark"] .tdsl-lane-label,
 .tdsl-preview[data-tdsl-theme="dark"] .tdsl-event-label,
 .tdsl-preview[data-tdsl-theme="dark"] .tdsl-item-label-external,
+.tdsl-preview[data-tdsl-theme="dark"] .tdsl-static-legend-title,
+.tdsl-preview[data-tdsl-theme="dark"] .tdsl-static-legend-item,
 .tdsl-preview[data-tdsl-theme="dark"] .tdsl-table-header,
 .tdsl-preview[data-tdsl-theme="dark"] .tdsl-table-cell {
 	fill: #dadada;
+}
+.tdsl-preview[data-tdsl-theme="dark"] .tdsl-static-legend-bg {
+	fill: #1e1e1e;
+	stroke: #3f3f3f;
 }
 .tdsl-preview[data-tdsl-theme="dark"] .tdsl-table-header-bg {
 	fill: #3f3f3f;
@@ -378,9 +399,15 @@
 .tdsl-preview[data-tdsl-theme="pastel"] .tdsl-lane-label,
 .tdsl-preview[data-tdsl-theme="pastel"] .tdsl-event-label,
 .tdsl-preview[data-tdsl-theme="pastel"] .tdsl-item-label-external,
+.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-static-legend-title,
+.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-static-legend-item,
 .tdsl-preview[data-tdsl-theme="pastel"] .tdsl-table-header,
 .tdsl-preview[data-tdsl-theme="pastel"] .tdsl-table-cell {
 	fill: #3a342d;
+}
+.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-static-legend-bg {
+	fill: #fffaf3;
+	stroke: #e6dccd;
 }
 .tdsl-preview[data-tdsl-theme="pastel"] .tdsl-table-header-bg {
 	fill: #e6dccd;
@@ -416,9 +443,15 @@
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-lane-label,
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-event-label,
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-item-label-external,
+.tdsl-preview[data-tdsl-theme="print"] .tdsl-static-legend-title,
+.tdsl-preview[data-tdsl-theme="print"] .tdsl-static-legend-item,
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-table-header,
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-table-cell {
 	fill: #000000;
+}
+.tdsl-preview[data-tdsl-theme="print"] .tdsl-static-legend-bg {
+	fill: #ffffff;
+	stroke: #9a9a9a;
 }
 .tdsl-preview[data-tdsl-theme="print"] .tdsl-table-header-bg {
 	fill: #9a9a9a;

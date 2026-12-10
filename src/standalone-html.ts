@@ -3,6 +3,7 @@ import {
 	buildEventLabelRule,
 	buildExternalLabelRule,
 	buildLaneVarsRule,
+	buildLegendRule,
 	buildPageChromeRule,
 	buildTableRule,
 } from "./export-styles";
@@ -63,6 +64,7 @@ export function embedEventLabelStyle(
 		buildEventLabelRule(theme),
 		buildPageChromeRule(theme),
 		buildTableRule(theme),
+		buildLegendRule(theme),
 	]
 		.filter((rule) => rule !== "")
 		.join("\n");

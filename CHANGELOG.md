@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Theme** — the static legend (`//! legend: on`) no longer stays a white box in dark / pastel themes: its box and text follow the theme in the preview, SVG / PNG exports and standalone HTML ([#642](https://github.com/keroway/obsidian-tdsl/issues/642))
 - **Commands** — `Format current tdsl block` and `Fix lint issues in current tdsl block` now leave the block unchanged and show a notice when the result would no longer parse, as happens when a multi-line block comment is joined behind a line comment ([#640](https://github.com/keroway/obsidian-tdsl/issues/640))
 - **Theme** — time axis tick lines for `hour` / `minute` / `second` are now drawn, and `month` / `day` ticks follow the theme, in the preview, SVG / PNG exports and standalone HTML ([#637](https://github.com/keroway/obsidian-tdsl/issues/637))
 - **Theme** — the `group-bands` layout's background bands are now painted like lane bands in the preview and in SVG / PNG exports, instead of having no fill rule ([#636](https://github.com/keroway/obsidian-tdsl/issues/636))

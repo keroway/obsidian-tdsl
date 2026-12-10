@@ -347,6 +347,113 @@ describe("group-bands backgrounds are painted (#636)", () => {
 	});
 });
 
+describe("static legend follows the theme (#642)", () => {
+	const source =
+		'timeline "T" { unit year; range 0..10; } lane "A" as a {} span a 1..5 "X" {};';
+	const css = readFileSync("styles.css", "utf8");
+	const themes = [
+		["default", "#ffffff", "#e3e5e8", "#222222"],
+		["dark", "#1e1e1e", "#3f3f3f", "#dadada"],
+		["pastel", "#fffaf3", "#e6dccd", "#3a342d"],
+		["print", "#ffffff", "#9a9a9a", "#000000"],
+	] as const;
+
+	const load = async (theme: string) => {
+		const wasm = await import("@keroway/tdsl-wasm");
+		wasm.initSync({
+			module: readFileSync("node_modules/@keroway/tdsl-wasm/tdsl_wasm_bg.wasm"),
+		});
+		const opts = new wasm.JsRenderOptions();
+		opts.theme = theme;
+		opts.show_legend = true;
+		return { wasm, opts };
+	};
+	const renderSvg = async (theme: string) => {
+		const { wasm, opts } = await load(theme);
+		return wasm.render_svg_from_source_with_options(source, 0, opts);
+	};
+	const mount = (svg: string) => {
+		const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+		return document.adoptNode(doc.documentElement);
+	};
+	const styleOf = (part: string) => {
+		const el = document.querySelector(`.tdsl-static-legend-${part}`);
+		expect(el).not.toBeNull();
+		return getComputedStyle(el as Element);
+	};
+	const colours = () => [
+		styleOf("bg").fill,
+		styleOf("bg").stroke,
+		styleOf("title").fill,
+		styleOf("item").fill,
+	];
+	const reset = () => {
+		document.head.replaceChildren();
+		document.body.replaceChildren();
+	};
+	const preview = async (theme: string) => {
+		reset();
+		const style = document.createElement("style");
+		style.textContent = css;
+		document.head.appendChild(style);
+		const host = document.createElement("div");
+		host.className = "tdsl-preview";
+		if (theme !== "auto") host.setAttribute("data-tdsl-theme", theme);
+		host.appendChild(mount(await renderSvg(theme)));
+		document.body.replaceChildren(host);
+		return host;
+	};
+
+	it.each(themes)("%s export", async (theme, bg, line, text) => {
+		reset();
+		const svg = await renderSvg(theme);
+		document.body.replaceChildren(mount(embedExportStyles(svg, theme)));
+		expect(colours()).toEqual([bg, line, text, text]);
+		reset();
+	});
+
+	it.each(themes)("%s preview", async (theme, bg, line, text) => {
+		await preview(theme);
+		expect(colours()).toEqual([bg, line, text, text]);
+		reset();
+	});
+
+	it("auto preview follows the Obsidian variables", async () => {
+		const host = await preview("auto");
+		host.style.setProperty("--background-primary", "#010203");
+		host.style.setProperty("--background-modifier-border", "#040506");
+		host.style.setProperty("--text-normal", "#070809");
+		expect(colours()).toEqual(["#010203", "#040506", "#070809", "#070809"]);
+		reset();
+	});
+
+	it.each(themes)("%s standalone HTML", async (theme, bg, line, text) => {
+		reset();
+		const { wasm, opts } = await load(theme);
+		const html = embedEventLabelStyle(
+			replaceEmbeddedSvg(
+				wasm.render_html_from_source_with_options(source, opts),
+				await renderSvg(theme),
+			),
+			theme,
+		);
+		// happy-dom's HTML parser drops the SVG children, so replay every
+		// <style> in document order and mount the SVG as XML.
+		for (const [, rules] of html.matchAll(/<style>([\s\S]*?)<\/style>/g)) {
+			const style = document.createElement("style");
+			style.textContent = rules ?? "";
+			document.head.appendChild(style);
+		}
+		const svg = mount(
+			html.slice(html.indexOf("<svg"), html.lastIndexOf("</svg>") + 6),
+		);
+		for (const style of svg.querySelectorAll("style")) style.remove();
+		document.body.replaceChildren(svg);
+		expect(colours()).toEqual([bg, line, text, text]);
+		reset();
+	});
+});
+
 describe("axis tick lines are painted for every unit (#637)", () => {
 	const css = readFileSync("styles.css", "utf8");
 	const timeline = (unit: string, range: string) =>
