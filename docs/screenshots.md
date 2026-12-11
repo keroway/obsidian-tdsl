@@ -102,12 +102,7 @@ event ev 1995 "Windows 95" {};
 
 ## 撮影後
 
-`README.md` / `README.ja.md` の「プレビュー」節にあるコメントアウト済みプレースホルダを、実画像への参照に差し替えてください。
-
-```markdown
-![Timeline DSL preview (light)](docs/assets/preview-light.png)
-![Timeline DSL preview (dark)](docs/assets/preview-dark.png)
-```
+`README.md` / `README.ja.md` は上記のパスを直接参照しているため、`docs/assets/` の画像を置き換えれば反映されます。コミット前に `git diff --stat docs/assets/` で差分を確認してください。
 
 > 上記 2 サンプルは `@keroway/tdsl-wasm` の `check_source` でエラーなしを確認済みです。
-> 文法を変更した場合は `npm run build` 後に再確認してください。
+> 文法を変更した場合は `pnpm run build` 後に再確認してください。
