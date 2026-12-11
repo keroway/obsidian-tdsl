@@ -48,7 +48,8 @@ describe("classify-changes.sh", () => {
 		[["src/main.ts"], ["test", "lint", "typecheck", "build", "typos"]],
 		[["esbuild.config.mjs"], ["lint", "build"]],
 		[["vitest.config.ts"], ["test", "lint", "typecheck"]],
-		[["tsconfig.json"], ["lint", "typecheck"]],
+		// #593: esbuild が tsconfig.json を読むので build も必要
+		[["tsconfig.json"], ["lint", "typecheck", "build"]],
 		[["biome.json"], ["lint"]],
 		[["version-bump.mjs"], ["test", "lint"]],
 		// #514: src/version-consistency.test.ts が両ファイルを直接読むので test も必要
@@ -98,6 +99,7 @@ describe("classify-changes.sh", () => {
 		expect(classify(["lefthook.yml", "tsconfig.json"])).toEqual([
 			"lint",
 			"typecheck",
+			"build",
 			"typos",
 		]);
 		expect(classify(["biome.json", "scripts/capture-screenshots.sh"])).toEqual([
