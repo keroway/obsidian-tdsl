@@ -16,7 +16,6 @@ Closes #
 
 ## チェックリスト
 
-- [ ] `npm run build` が通る
-- [ ] `npm run typecheck` が通る
-- [ ] `npm run lint` が通る
+- [ ] `pnpm run build` が通る
+- [ ] `pnpm run check`（biome check・型チェック・カバレッジ付きテスト）が通る
 - [ ] ユーザー影響のある変更は `CHANGELOG.md` の `[Unreleased]` に追記した（内部リファクタ/CI/テストのみの変更は対象外）
