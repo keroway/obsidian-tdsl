@@ -305,6 +305,12 @@ describe("renderTemplateInsertion", () => {
 			">   ",
 		],
 		["a quote indented into a list item", ["- a", "  > b", "  > c"], 1, "  > "],
+		// #652: the quote opens on the list item line.
+		["a quote on a list item line", ["- > Before", "  > After"], 0, "  > "],
+		["a quote on an ordered item line", ["1. > a", "   > b"], 0, "   > "],
+		["a callout on a list item line", ["- > [!note]", "  > a"], 0, "  > "],
+		["a list in a quote on a list item line", ["- > - first"], 0, "  >   "],
+		["a list item quote inside a quote", ["> - > a", ">   > b"], 0, ">   > "],
 	])("keeps the fence inside %s", (_name, doc, line, prefix) => {
 		const result = apply(doc, line, doc[line]?.length ?? 0);
 		const block = quoted(prefix);
@@ -315,6 +321,22 @@ describe("renderTemplateInsertion", () => {
 		]);
 		expect(listTdslFenceRanges(result)).toEqual([
 			{ openLine: line + 1, closeLine: line + block.length, prefix },
+		]);
+	});
+
+	it("stays in the list item before the quote marker on its line", () => {
+		expect(apply(["- > Before"], 0, 2)).toEqual([
+			"- ",
+			...fenced("  "),
+			"  > Before",
+		]);
+	});
+
+	it("keeps text after the cursor in a quote on a list item line", () => {
+		expect(apply(["- > before after"], 0, 11)).toEqual([
+			"- > before ",
+			...quoted("  > "),
+			"  > after",
 		]);
 	});
 

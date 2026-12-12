@@ -884,10 +884,10 @@ function listItemColumnAt(
 }
 
 /**
- * Continuation prefix of the blockquote (and list item inside it) that text at
- * (`line`, `ch`) belongs to, or the list item indent outside a quote. A block
- * inserted there must repeat it on every line to stay in the same container
- * (#607, #618). `""` at the top level and before the last `>` marker.
+ * Continuation prefix of the containers (blockquotes and list items) that text
+ * at (`line`, `ch`) belongs to. A block inserted there must repeat it on every
+ * line to stay in the same container (#607, #618, #652). `""` at the top level
+ * and before the last `>` marker of a quote that is not in a list item.
  */
 export function containerPrefixAt(
 	lines: readonly string[],
@@ -897,7 +897,19 @@ export function containerPrefixAt(
 	const text = lines[line] ?? "";
 	const quote = /^(?:[ \t]*>[ \t]?)+/.exec(text)?.[0];
 	if (quote === undefined) {
-		return " ".repeat(listItemColumnAt(lines, line, ch));
+		const indent = " ".repeat(listItemColumnAt(lines, line, ch));
+		// `- > text`: the quote opens on the item line (#652). The marker becomes
+		// continuation indent and the quote is resolved on the rest of the line.
+		const head = NESTED_LIST_HEAD_RE.exec(text)?.[0];
+		if (indent === "" || head === undefined || text[head.length] !== ">") {
+			return indent;
+		}
+		const inQuote = containerPrefixAt(
+			[text.slice(head.length)],
+			0,
+			Math.max(0, ch - head.length),
+		);
+		return indent + inQuote;
 	}
 	if (ch < quote.trimEnd().length) return "";
 	const depth = quoteDepth(text);
@@ -909,13 +921,13 @@ export function containerPrefixAt(
 		.map((l) =>
 			l.replace(new RegExp(`^(?:[ \\t]*>[ \\t]?){${depth}}`), () => ""),
 		);
-	const column = listItemColumnAt(
+	const nested = containerPrefixAt(
 		inner,
 		line - start,
 		Math.max(0, ch - quote.length),
 	);
 	const marker = quote.endsWith(">") ? `${quote} ` : quote;
-	return marker + " ".repeat(column);
+	return marker + nested;
 }
 
 /**
