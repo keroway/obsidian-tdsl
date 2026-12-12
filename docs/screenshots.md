@@ -42,18 +42,18 @@ timeline "西洋音楽史" {
 }
 
 group "バロック" {
-    lane "J.S. バッハ" as bach { kind baroque; order 1; }
-    lane "ヘンデル" as handel { kind baroque; order 2; }
+    lane "J.S. バッハ" as bach { kind custom; order 1; }
+    lane "ヘンデル" as handel { kind custom; order 2; }
 }
 
 group "古典派" {
-    lane "モーツァルト" as mozart { kind classical; order 3; }
-    lane "ベートーヴェン" as beethoven { kind classical; order 4; }
+    lane "モーツァルト" as mozart { kind custom; order 3; }
+    lane "ベートーヴェン" as beethoven { kind custom; order 4; }
 }
 
 group "ロマン派" {
-    lane "ショパン" as chopin { kind romantic; order 5; }
-    lane "ブラームス" as brahms { kind romantic; order 6; }
+    lane "ショパン" as chopin { kind custom; order 5; }
+    lane "ブラームス" as brahms { kind custom; order 6; }
 }
 
 span bach 1685..1750 "J.S. バッハ" { tags ["baroque"]; };
@@ -72,7 +72,7 @@ event beethoven 1824 "交響曲第9番 初演" {};
 
 ## コンパクト用サンプル（補助・横長バナー向け）
 
-2 レーンの薄型（描画サイズ ≒ 1140×180）。機能紹介の小さな差し込み画像や、ライト/ダーク横並びに向きます。
+2 レーンの薄型（描画サイズ ≒ 1140×220）。機能紹介の小さな差し込み画像や、ライト/ダーク横並びに向きます。
 
 ````markdown
 ```tdsl
@@ -83,7 +83,7 @@ timeline "日本の元号（近現代）" {
     range 1860..2030;
     color_map { era: "#0ea5e9"; event: "#f43f5e"; }
 }
-lane "元号" as era { kind era; order 1; }
+lane "元号" as era { kind custom; order 1; }
 lane "主な出来事" as ev { kind event; order 2; }
 
 span era 1868..1912 "明治" { tags ["era"]; };
@@ -104,5 +104,5 @@ event ev 1995 "Windows 95" {};
 
 `README.md` / `README.ja.md` は上記のパスを直接参照しているため、`docs/assets/` の画像を置き換えれば反映されます。コミット前に `git diff --stat docs/assets/` で差分を確認してください。
 
-> 上記 2 サンプルは `@keroway/tdsl-wasm` の `check_source` でエラーなしを確認済みです。
+> 上記 2 サンプルは `@keroway/tdsl-wasm` の `check_source` でエラー・警告なしを確認済みです。
 > 文法を変更した場合は `pnpm run build` 後に再確認してください。
