@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Templates** — `Insert timeline template` on a continuation line of a child list in a quote opened on a list item line (`- > - …`) now indents the block to the child item's content column ([#661](https://github.com/keroway/obsidian-tdsl/issues/661))
 - **Editor** — a `tdsl` fence in a list nested in a quote on a list item line (`- > - ~~~tdsl`) now ends at the first line that leaves the child list, so formatting no longer pulls that line into the block ([#660](https://github.com/keroway/obsidian-tdsl/issues/660))
 - **Editor** — a `tdsl` fence in a quote opened on a list item line inside another quote (`> - > ~~~tdsl`) is now detected by the format / lint fix commands and highlighted ([#656](https://github.com/keroway/obsidian-tdsl/issues/656))
 - **Templates** — `Insert timeline template` in a block quote that opens on a list item line (`- > …`) now repeats the quote markers on every line, so the quote is no longer split ([#652](https://github.com/keroway/obsidian-tdsl/issues/652))

@@ -950,12 +950,23 @@ export function containerPrefixAt(
 	// List items are resolved within this quote only, with its markers removed.
 	let start = line;
 	while (start > 0 && quoteDepth(lines[start - 1] ?? "") >= depth) start--;
-	const inner = lines
-		.slice(start, line + 1)
-		.map((l) => stripQuoteDepth(l, depth));
+	const block = lines.slice(start, line + 1);
+	// `- > - item`: the quote opened on a list item line (#661). Its text after
+	// the outer marker heads the quote, if every line stays inside that item.
+	const opener = lines[start - 1] ?? "";
+	const head = NESTED_LIST_HEAD_RE.exec(opener)?.[0];
+	if (head !== undefined && quoteDepth(opener.slice(head.length)) >= depth) {
+		const column = textColumns(head);
+		const inItem = block.every((l) => {
+			const indent = leadingColumns(l);
+			return indent >= column && indent <= column + 3;
+		});
+		if (inItem) block.unshift(opener.slice(head.length));
+	}
+	const inner = block.map((l) => stripQuoteDepth(l, depth));
 	const nested = containerPrefixAt(
 		inner,
-		line - start,
+		inner.length - 1,
 		Math.max(0, ch - quote.length),
 	);
 	const marker = quote.endsWith(">") ? `${quote} ` : quote;
