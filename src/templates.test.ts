@@ -311,6 +311,27 @@ describe("renderTemplateInsertion", () => {
 		["a callout on a list item line", ["- > [!note]", "  > a"], 0, "  > "],
 		["a list in a quote on a list item line", ["- > - first"], 0, "  >   "],
 		["a list item quote inside a quote", ["> - > a", ">   > b"], 0, ">   > "],
+		// #661: continuation lines of a child list whose quote opened on an item line.
+		[
+			"the first line of a child list in a quote on an item line",
+			["- > - first", "  >   continued", "  >   last"],
+			0,
+			"  >   ",
+		],
+		[
+			"a continuation line of a child list in a quote on an item line",
+			["- > - first", "  >   continued", "  >   last"],
+			1,
+			"  >   ",
+		],
+		[
+			"a continuation line under an ordered item line",
+			["1. > - first", "   >   continued"],
+			1,
+			"   >   ",
+		],
+		// A line short of the outer item's column starts a new quote.
+		["a quote after the list item", ["- > - first", ">   text"], 1, "> "],
 	])("keeps the fence inside %s", (_name, doc, line, prefix) => {
 		const result = apply(doc, line, doc[line]?.length ?? 0);
 		const block = quoted(prefix);
