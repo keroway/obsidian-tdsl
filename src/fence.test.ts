@@ -1754,3 +1754,32 @@ describe("line outside the list item cannot continue its quote (#606)", () => {
 		},
 	);
 });
+
+describe("line outside a child list inside a quote ends the fence (#660)", () => {
+	const lines = [
+		"- > - ~~~tdsl",
+		'  >   timeline "T" { unit year; range 0..100; }',
+		"  > // outside",
+		"  >   ~~~",
+	];
+
+	it("ends the unclosed fence at the first line short of the child list column", () => {
+		expect(findTdslFenceAtCursor(lines, 1)).toEqual({
+			status: "missing-close",
+		});
+		expect(findTdslFenceAtCursor(lines, 2)).toEqual({
+			status: "not-in-block",
+		});
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+
+	it.each([
+		["- > - ~~~tdsl", "  >   body", "  >", "  >     > quoted", "  >   ~~~"],
+		["> - > - ~~~tdsl", ">   >   body", ">   >", ">   >   end", ">   >   ~~~"],
+		["- > > - ~~~tdsl", "  > >   body", "  > >", "  > >   end", "  > >   ~~~"],
+	])("keeps a block wholly inside the child list: %s", (...block) => {
+		expect(listTdslFenceRanges(block)).toMatchObject([
+			{ openLine: 0, closeLine: 4 },
+		]);
+	});
+});

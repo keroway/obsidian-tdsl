@@ -407,11 +407,17 @@ function findClose(
 	// With a quote opened after a list marker (`- > ~~~`), only a list nested in
 	// that innermost quote (`- > - ~~~`) shifts it.
 	let quotedColumn: number | null = depth > 0 ? quotedListIndent : null;
+	// Markers to remove before measuring a line against that nested list.
+	let innerQuoteDepth = 0;
 	if (open.quoteAfterList) {
-		const inner = stripQuotes(
-			stripQuotes(lines[openLine] ?? "").replace(NESTED_LIST_HEAD_RE, ""),
+		const rest = stripQuotes(lines[openLine] ?? "").replace(
+			NESTED_LIST_HEAD_RE,
+			"",
 		);
-		quotedColumn = textColumns(NESTED_LIST_HEAD_RE.exec(inner)?.[0] ?? "");
+		innerQuoteDepth = depth + quoteDepth(rest);
+		quotedColumn = textColumns(
+			NESTED_LIST_HEAD_RE.exec(stripQuotes(rest))?.[0] ?? "",
+		);
 	}
 	// `- > ~~~` at the top level: the quote lives in the list item, so a line
 	// short of the item's content column leaves both, even if it is quoted (#606).
@@ -435,6 +441,14 @@ function findClose(
 		if (quotedListIndent >= 2) {
 			const inItem = stripQuoteDepth(line, depth);
 			if (inItem.trim() !== "" && leadingColumns(inItem) < quotedListIndent) {
+				return { closeLine: -1, end: j };
+			}
+		}
+		// A list nested in the inner quote (`- > - ~~~`) bounds the block on every
+		// non-blank line, not only on the close fence (#660).
+		if (open.quoteAfterList && quotedColumn !== null && quotedColumn >= 2) {
+			const inItem = stripQuoteDepth(line, innerQuoteDepth);
+			if (inItem.trim() !== "" && leadingColumns(inItem) < quotedColumn) {
 				return { closeLine: -1, end: j };
 			}
 		}
