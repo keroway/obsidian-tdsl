@@ -1466,6 +1466,34 @@ describe("quote opened on a list item line (#520)", () => {
 	});
 });
 
+describe("inner quote on a list line inside an outer quote (#656)", () => {
+	const lines = ["> - > ~~~tdsl", ">   > timeline {}", ">   > ~~~"];
+	const range = { openLine: 0, closeLine: 2, prefix: ">   > " };
+
+	it("lists and locates the fence", () => {
+		expect(listTdslFenceRanges(lines)).toEqual([range]);
+		expect(findTdslFenceAtCursor(lines, 1)).toEqual({
+			status: "found",
+			range,
+		});
+	});
+
+	it("ends the fence on a line short of the item's content column", () => {
+		expect(
+			findTdslFenceAtCursor(
+				["> - > ~~~tdsl", ">   > timeline {}", "> > outside"],
+				1,
+			),
+		).toEqual({ status: "missing-close" });
+	});
+
+	it("keeps body lines that start with a quote marker inside a quoted item", () => {
+		expect(
+			listTdslFenceRanges(["> - ~~~tdsl", ">   > text", ">   ~~~"]),
+		).toEqual([{ openLine: 0, closeLine: 2, prefix: ">   " }]);
+	});
+});
+
 describe("list inside a quote opened on a list item line (#531)", () => {
 	const same = ["- > - ~~~tdsl", "  >   timeline {}", "  >   ~~~"];
 	const split = [

@@ -1804,6 +1804,16 @@ describe("planFenceTransform", () => {
 		});
 	});
 
+	it("strips and restores the prefix of an inner quote on a list line (#656)", () => {
+		const lines = ["> - > ~~~tdsl", ">   > timeline {}", ">   > ~~~"];
+		expect(planFenceTransform(lines, 1, upper, "format")).toEqual({
+			kind: "replace",
+			text: ">   > TIMELINE {}\n",
+			from: { line: 1, ch: 0 },
+			to: { line: 2, ch: 0 },
+		});
+	});
+
 	it("restores the list-indent prefix onto every transformed body line (#251)", () => {
 		const lines = ["  ```tdsl", "  timeline {}", "  ```"];
 		expect(planFenceTransform(lines, 1, upper, "format")).toEqual({

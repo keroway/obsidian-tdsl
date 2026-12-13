@@ -211,6 +211,11 @@ function stripQuotes(line: string): string {
 	return line.replace(/^(?:[ \t]*>[ \t]?)+/, "");
 }
 
+/** Removes exactly `depth` leading blockquote markers, as `stripQuotes` does. */
+function stripQuoteDepth(line: string, depth: number): string {
+	return line.replace(new RegExp(`^(?:[ \\t]*>[ \\t]?){${depth}}`), () => "");
+}
+
 /**
  * Whether the fence at `openLine` (indented `indent` columns, unquoted) sits in
  * a list item: the nearest earlier non-blank line indented less than the fence
@@ -425,13 +430,13 @@ function findClose(
 		if (open.quoteAfterList && quoteDepth(line) < prefixQuotes) {
 			return { closeLine: -1, end: j };
 		}
-		if (
-			quotedListIndent >= 2 &&
-			line.trim() !== "" &&
-			stripQuotes(line).trim() !== "" &&
-			leadingColumns(stripQuotes(line)) < quotedListIndent
-		) {
-			return { closeLine: -1, end: j };
+		// Only the outer quotes are removed: a `>` after the item's indent is an
+		// inner quote (`> - > ~~~`), not part of the container (#656).
+		if (quotedListIndent >= 2) {
+			const inItem = stripQuoteDepth(line, depth);
+			if (inItem.trim() !== "" && leadingColumns(inItem) < quotedListIndent) {
+				return { closeLine: -1, end: j };
+			}
 		}
 		// The list boundary is checked before the close fence: a marker outside
 		// the item cannot close a fence inside it.
@@ -918,9 +923,7 @@ export function containerPrefixAt(
 	while (start > 0 && quoteDepth(lines[start - 1] ?? "") >= depth) start--;
 	const inner = lines
 		.slice(start, line + 1)
-		.map((l) =>
-			l.replace(new RegExp(`^(?:[ \\t]*>[ \\t]?){${depth}}`), () => ""),
-		);
+		.map((l) => stripQuoteDepth(l, depth));
 	const nested = containerPrefixAt(
 		inner,
 		line - start,

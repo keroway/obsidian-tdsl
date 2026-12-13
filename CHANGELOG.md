@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — a `tdsl` fence in a quote opened on a list item line inside another quote (`> - > ~~~tdsl`) is now detected by the format / lint fix commands and highlighted ([#656](https://github.com/keroway/obsidian-tdsl/issues/656))
 - **Templates** — `Insert timeline template` in a block quote that opens on a list item line (`- > …`) now repeats the quote markers on every line, so the quote is no longer split ([#652](https://github.com/keroway/obsidian-tdsl/issues/652))
 - **Theme** — the static legend (`//! legend: on`) no longer stays a white box in dark / pastel themes: its box and text follow the theme in the preview, SVG / PNG exports and standalone HTML ([#642](https://github.com/keroway/obsidian-tdsl/issues/642))
 - **Commands** — `Format current tdsl block` and `Fix lint issues in current tdsl block` now leave the block unchanged and show a notice when the result would no longer parse, as happens when a multi-line block comment is joined behind a line comment ([#640](https://github.com/keroway/obsidian-tdsl/issues/640))
