@@ -217,6 +217,17 @@ function stripQuoteDepth(line: string, depth: number): string {
 }
 
 /**
+ * Indent of the text after `depth` quote markers, less the one column the last
+ * marker takes. A tab is measured from its column in the line, so what it covers
+ * beyond that one column still counts (`stripQuoteDepth` drops it whole).
+ */
+function columnsAfterQuotes(line: string, depth: number): number {
+	const quotes = new RegExp(`^(?:[ \\t]*>){${depth}}`).exec(line)?.[0] ?? "";
+	const gap = /^[ \t]*/.exec(line.slice(quotes.length))?.[0] ?? "";
+	return Math.max(0, textColumns(quotes + gap) - textColumns(quotes) - 1);
+}
+
+/**
  * Whether the fence at `openLine` (indented `indent` columns, unquoted) sits in
  * a list item: the nearest earlier non-blank line indented less than the fence
  * must be a list item marker line.
@@ -407,11 +418,17 @@ function findClose(
 	// With a quote opened after a list marker (`- > ~~~`), only a list nested in
 	// that innermost quote (`- > - ~~~`) shifts it.
 	let quotedColumn: number | null = depth > 0 ? quotedListIndent : null;
+	// Markers to remove before measuring a line against that nested list.
+	let innerQuoteDepth = 0;
 	if (open.quoteAfterList) {
-		const inner = stripQuotes(
-			stripQuotes(lines[openLine] ?? "").replace(NESTED_LIST_HEAD_RE, ""),
+		const rest = stripQuotes(lines[openLine] ?? "").replace(
+			NESTED_LIST_HEAD_RE,
+			"",
 		);
-		quotedColumn = textColumns(NESTED_LIST_HEAD_RE.exec(inner)?.[0] ?? "");
+		innerQuoteDepth = depth + quoteDepth(rest);
+		quotedColumn = textColumns(
+			NESTED_LIST_HEAD_RE.exec(stripQuotes(rest))?.[0] ?? "",
+		);
 	}
 	// `- > ~~~` at the top level: the quote lives in the list item, so a line
 	// short of the item's content column leaves both, even if it is quoted (#606).
@@ -437,6 +454,18 @@ function findClose(
 			if (inItem.trim() !== "" && leadingColumns(inItem) < quotedListIndent) {
 				return { closeLine: -1, end: j };
 			}
+		}
+		// A list nested in the inner quote (`- > - ~~~`) bounds the block on every
+		// non-blank line, not only on the close fence (#660).
+		if (
+			open.quoteAfterList &&
+			quotedColumn !== null &&
+			quotedColumn >= 2 &&
+			// Only spaces/tabs make a blank line; a U+00A0 line is body text.
+			!/^[ \t\r]*$/.test(stripQuoteDepth(line, innerQuoteDepth)) &&
+			columnsAfterQuotes(line, innerQuoteDepth) < quotedColumn
+		) {
+			return { closeLine: -1, end: j };
 		}
 		// The list boundary is checked before the close fence: a marker outside
 		// the item cannot close a fence inside it.
