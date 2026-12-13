@@ -24,6 +24,14 @@ describe("version consistency", () => {
 		expect(versions[manifest.version as string]).toBe(manifest.minAppVersion);
 	});
 
+	// release.yml はタグ push 後に同じ見出しを要求するので、PR の段階で欠落を止める（#657）。
+	it("CHANGELOG.md に manifest.json の version の見出しがある", () => {
+		const headings = [
+			...readFileSync("CHANGELOG.md", "utf8").matchAll(/^## \[([^\]]+)\]/gm),
+		].map((m) => m[1]);
+		expect(headings).toContain(manifest.version);
+	});
+
 	it("SECURITY.md の対応系列が manifest.json の major.minor を含む", () => {
 		const supported = [
 			...readFileSync("SECURITY.md", "utf8").matchAll(

@@ -81,8 +81,8 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 	scripts/* | .github/*)
 		typos=true
 		;;
-	# src/version-consistency.test.ts が両ファイルを直接読んで版の追従を検査する（#630）。
-	SECURITY.md | THIRD-PARTY-NOTICES.md)
+	# src/version-consistency.test.ts がこれらを直接読んで版の追従を検査する（#630、#657）。
+	CHANGELOG.md | SECURITY.md | THIRD-PARTY-NOTICES.md)
 		test=true
 		typos=true
 		;;

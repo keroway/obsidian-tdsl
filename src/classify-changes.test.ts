@@ -59,6 +59,8 @@ describe("classify-changes.sh", () => {
 		// #630: src/version-consistency.test.ts が両ファイルを直接読むので test も必要
 		[["SECURITY.md"], ["test", "typos"]],
 		[["THIRD-PARTY-NOTICES.md"], ["test", "typos"]],
+		// #657: 同テストが CHANGELOG.md の現行版見出しを読む
+		[["CHANGELOG.md"], ["test", "typos"]],
 		[["README.md"], ["typos"]],
 		[["docs/guide.md"], ["typos"]],
 		[["_typos.toml"], ["typos"]],
