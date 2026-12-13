@@ -217,6 +217,17 @@ function stripQuoteDepth(line: string, depth: number): string {
 }
 
 /**
+ * Indent of the text after `depth` quote markers, less the one column the last
+ * marker takes. A tab is measured from its column in the line, so what it covers
+ * beyond that one column still counts (`stripQuoteDepth` drops it whole).
+ */
+function columnsAfterQuotes(line: string, depth: number): number {
+	const quotes = new RegExp(`^(?:[ \\t]*>){${depth}}`).exec(line)?.[0] ?? "";
+	const gap = /^[ \t]*/.exec(line.slice(quotes.length))?.[0] ?? "";
+	return Math.max(0, textColumns(quotes + gap) - textColumns(quotes) - 1);
+}
+
+/**
  * Whether the fence at `openLine` (indented `indent` columns, unquoted) sits in
  * a list item: the nearest earlier non-blank line indented less than the fence
  * must be a list item marker line.
@@ -446,11 +457,15 @@ function findClose(
 		}
 		// A list nested in the inner quote (`- > - ~~~`) bounds the block on every
 		// non-blank line, not only on the close fence (#660).
-		if (open.quoteAfterList && quotedColumn !== null && quotedColumn >= 2) {
-			const inItem = stripQuoteDepth(line, innerQuoteDepth);
-			if (inItem.trim() !== "" && leadingColumns(inItem) < quotedColumn) {
-				return { closeLine: -1, end: j };
-			}
+		if (
+			open.quoteAfterList &&
+			quotedColumn !== null &&
+			quotedColumn >= 2 &&
+			// Only spaces/tabs make a blank line; a U+00A0 line is body text.
+			!/^[ \t\r]*$/.test(stripQuoteDepth(line, innerQuoteDepth)) &&
+			columnsAfterQuotes(line, innerQuoteDepth) < quotedColumn
+		) {
+			return { closeLine: -1, end: j };
 		}
 		// The list boundary is checked before the close fence: a marker outside
 		// the item cannot close a fence inside it.

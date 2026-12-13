@@ -1782,4 +1782,18 @@ describe("line outside a child list inside a quote ends the fence (#660)", () =>
 			{ openLine: 0, closeLine: 4 },
 		]);
 	});
+
+	it("counts what a tab covers beyond the quote marker's column", () => {
+		expect(
+			listTdslFenceRanges(["- > - ~~~tdsl", "   >\tbody", "  >   ~~~"]),
+		).toMatchObject([{ openLine: 0, closeLine: 2 }]);
+	});
+
+	it("treats a U+00A0 line outside the child list as text", () => {
+		const block = ["- > - ~~~tdsl", "  >   body", "  >  ", "  >   ~~~"];
+		expect(findTdslFenceAtCursor(block, 2)).toEqual({
+			status: "not-in-block",
+		});
+		expect(listTdslFenceRanges(block)).toEqual([]);
+	});
 });
