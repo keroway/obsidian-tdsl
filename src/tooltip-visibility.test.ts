@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
 	createTooltipVisibility,
+	placeTooltip,
 	type TooltipTarget,
+	tooltipTop,
 } from "./tooltip-visibility";
 
 function setup() {
@@ -9,6 +11,49 @@ function setup() {
 	const v = createTooltipVisibility<string>((t) => log.push(t));
 	return { v, last: () => log[log.length - 1] };
 }
+
+describe("tooltipTop (#670)", () => {
+	it.each([
+		["fits below", 188, 212, 80, 300, 212],
+		["flips above when cut off", 268, 292, 80, 300, 188],
+		["stays inside the top edge", 40, 64, 300, 300, 0],
+		["never flips without a bottom", 268, 292, 80, Infinity, 292],
+	])("%s", (_name, above, below, height, bottom, expected) => {
+		expect(tooltipTop(above, below, height, bottom)).toBe(expected);
+	});
+});
+
+describe("placeTooltip (#670)", () => {
+	const place = (classes: string[]) => {
+		const tooltip = { offsetHeight: 80, style: { left: "", top: "" } };
+		const wrapper = {
+			getBoundingClientRect: () => ({ left: 10, top: 20 }),
+			classList: { contains: (c: string) => classes.includes(c) },
+			scrollLeft: 0,
+			scrollTop: 0,
+			clientHeight: 300,
+		};
+		placeTooltip(
+			tooltip as unknown as HTMLElement,
+			wrapper as unknown as HTMLElement,
+			{ left: 110, top: 300, bottom: 300 },
+			12,
+			12,
+		);
+		return tooltip.style;
+	};
+
+	it("flips above the pointer at the bottom of the fullscreen preview", () => {
+		expect(place(["tdsl-fullscreen-preview"])).toEqual({
+			left: "112px",
+			top: "188px",
+		});
+	});
+
+	it("stays below the pointer in the scrolling inline preview", () => {
+		expect(place([])).toEqual({ left: "112px", top: "292px" });
+	});
+});
 
 describe("createTooltipVisibility", () => {
 	it("is visible while either pointer or focus is active", () => {

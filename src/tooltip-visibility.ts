@@ -32,6 +32,43 @@ export interface TooltipVisibilityOptions {
 	clearTimer?: (handle: unknown) => void;
 }
 
+/**
+ * Top of the tooltip: `below` the anchor, or ending at `above` when it would be
+ * cut off at `visibleBottom` (the fullscreen preview does not scroll, #670).
+ */
+export function tooltipTop(
+	above: number,
+	below: number,
+	height: number,
+	visibleBottom: number,
+): number {
+	if (below + height <= visibleBottom) return below;
+	return Math.max(0, above - height);
+}
+
+/** Places the tooltip `dx` right of and `gap` below (or above) `anchor`. */
+export function placeTooltip(
+	tooltip: HTMLElement,
+	wrapper: HTMLElement,
+	anchor: { left: number; top: number; bottom: number },
+	dx: number,
+	gap: number,
+): void {
+	const rect = wrapper.getBoundingClientRect();
+	const y = wrapper.scrollTop - rect.top;
+	// Only the fullscreen preview clips; the inline one scrolls.
+	const visibleBottom = wrapper.classList.contains("tdsl-fullscreen-preview")
+		? wrapper.scrollTop + wrapper.clientHeight
+		: Number.POSITIVE_INFINITY;
+	tooltip.style.left = `${anchor.left - rect.left + wrapper.scrollLeft + dx}px`;
+	tooltip.style.top = `${tooltipTop(
+		anchor.top + y - gap,
+		anchor.bottom + y + gap,
+		tooltip.offsetHeight,
+		visibleBottom,
+	)}px`;
+}
+
 export function createTooltipVisibility<T>(
 	onChange: (target: TooltipTarget<T> | null) => void,
 	options: TooltipVisibilityOptions = {},

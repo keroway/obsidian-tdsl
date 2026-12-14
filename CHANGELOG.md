@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Tooltip** — a long `note` or `link` now wraps inside the item tooltip instead of running past its box; line breaks are kept ([#670](https://github.com/keroway/obsidian-tdsl/issues/670))
+- **Tooltip** — a long `note` or `link` now wraps inside the item tooltip instead of running past its box; line breaks are kept, and in fullscreen the tooltip opens above the item when it would be cut off at the bottom ([#670](https://github.com/keroway/obsidian-tdsl/issues/670))
 - **Templates** — `Insert timeline template` on a continuation line of a child list in a quote opened on a list item line (`- > - …`) now indents the block to the child item's content column ([#661](https://github.com/keroway/obsidian-tdsl/issues/661))
 - **Editor** — a `tdsl` fence in a list nested in a quote on a list item line (`- > - ~~~tdsl`) now ends at the first line that leaves the child list, so formatting no longer pulls that line into the block ([#660](https://github.com/keroway/obsidian-tdsl/issues/660))
 - **Editor** — a `tdsl` fence in a quote opened on a list item line inside another quote (`> - > ~~~tdsl`) is now detected by the format / lint fix commands and highlighted ([#656](https://github.com/keroway/obsidian-tdsl/issues/656))

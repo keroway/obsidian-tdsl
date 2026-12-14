@@ -633,7 +633,11 @@ describe("data table colours follow the theme (#449)", () => {
 });
 
 describe("item tooltip wraps long note / link text (#670)", () => {
-	const css = readFileSync("styles.css", "utf8");
+	// Comments are stripped so a commented-out declaration cannot satisfy it.
+	const css = readFileSync("styles.css", "utf8").replace(
+		/\/\*[\s\S]*?\*\//g,
+		"",
+	);
 	const start = css.indexOf("\n.tdsl-tooltip {");
 	const block = css.slice(start, css.indexOf("}", start));
 
