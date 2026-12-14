@@ -719,6 +719,25 @@
 	--tdsl-lane-7: #17407a;
 }
 
+/* 明示テーマは文字色がリテラルになるので、図の背景も同じテーマの色にする
+ * (#668)。画面モードの背景のままだと表のセル文字などが同化する。通知や lint の
+ * 行は Obsidian の配色のままにするため、コンテナではなく SVG ルートに塗る。
+ * print-color-adjust は印刷 / PDF でも背景を落とさないための指定。 */
+.tdsl-preview[data-tdsl-theme] .tdsl-root {
+	background: #ffffff;
+	-webkit-print-color-adjust: exact;
+	print-color-adjust: exact;
+}
+.tdsl-preview[data-tdsl-theme="dark"] .tdsl-root {
+	background: #1e1e1e;
+}
+.tdsl-preview[data-tdsl-theme="pastel"] .tdsl-root {
+	background: #fffaf3;
+}
+.tdsl-preview[data-tdsl-theme="print"] .tdsl-root {
+	background: #ffffff;
+}
+
 /* ── Print / PDF export ──
  *
  * On screen a wide timeline scrolls horizontally inside `.tdsl-preview`.
