@@ -55,7 +55,7 @@ rm /tmp/typos-check.txt
 The plugin entry point is `src/main.ts`. It wires Obsidian's plugin API to the Timeline DSL renderer:
 
 - registers the `tdsl` Markdown code-block processor
-- defines the preview renderer and XSS-safe SVG/table insertion path
+- defines the preview renderer and XSS-safe SVG insertion path
 - exposes the settings tab and re-renders open Markdown previews after settings changes
 - registers three commands: format the current `tdsl` fenced block, fix lint issues in it, and
   insert a timeline template
@@ -87,7 +87,7 @@ Small, testable helpers live beside it:
   StreamLanguage implementation
 - `src/templates.ts` — starter `.tdsl` snippets offered by the "Insert timeline template" command
 
-All heavy processing — DSL parsing, semantic analysis, linting, formatting, SVG rendering, and HTML table rendering — is delegated to the [`@keroway/tdsl-wasm`](https://www.npmjs.com/package/@keroway/tdsl-wasm) package, which is the WASM build of the [keroway/timeline-dsl](https://github.com/keroway/timeline-dsl) Rust compiler.
+All heavy processing — DSL parsing, semantic analysis, linting, formatting, SVG rendering, and standalone HTML rendering — is delegated to the [`@keroway/tdsl-wasm`](https://www.npmjs.com/package/@keroway/tdsl-wasm) package, which is the WASM build of the [keroway/timeline-dsl](https://github.com/keroway/timeline-dsl) Rust compiler.
 
 The WASM binary is inlined at build time by esbuild (`loader: { '.wasm': 'binary' }`), so the final `main.js` contains everything and makes no network requests at runtime.
 
@@ -98,7 +98,7 @@ Key functions used from `@keroway/tdsl-wasm`:
 - `lint_source(source)` — returns lint issue JSON for non-blocking warnings
 - `format_source(source)` — formats the current `tdsl` block for the editor command
 - `render_svg_from_source_with_options(source, scale, options)` — renders the timeline SVG
-- `render_html_from_source_with_options(source, options)` — renders the optional data table HTML
+- `render_html_from_source_with_options(source, options)` — renders the HTML document for the **Copy standalone HTML** export
 
 ## CI
 
