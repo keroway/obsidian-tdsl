@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Directives** — `//! scale: auto`, `//! theme: auto` and `//! layout_style: auto` return a single block to the automatic value when the matching default setting is fixed ([#669](https://github.com/keroway/obsidian-tdsl/issues/669))
+
 ### Fixed
 
 - **Theme** — with an explicit theme that differs from Obsidian's light / dark mode, the data table and other text are no longer unreadable: the diagram is painted with the theme's background in the preview, and SVG / PNG exports now have an opaque background instead of a transparent one ([#668](https://github.com/keroway/obsidian-tdsl/issues/668))

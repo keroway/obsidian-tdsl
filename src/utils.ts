@@ -27,7 +27,10 @@ export interface Diagnostic {
  * compiler and only consumed by the plugin to build render options.
  */
 export interface RenderDirectives {
-	/** pixels-per-year passed to the renderer; `undefined` => auto. */
+	/**
+	 * pixels-per-year passed to the renderer. `0` => the block says `auto`
+	 * (beats the setting); `undefined` => not specified.
+	 */
 	scale?: number;
 	/**
 	 * `scale: fit` => shrink the SVG to the note width (opt-in to the old
@@ -35,10 +38,11 @@ export interface RenderDirectives {
 	 */
 	fit?: boolean;
 	grid?: "none" | "decade" | "year" | "month";
-	theme?: "default" | "dark" | "print" | "pastel";
+	/** `"auto"` => follow the app theme even when the setting forces one. */
+	theme?: "auto" | "default" | "dark" | "print" | "pastel";
 	orientation?: "horizontal" | "vertical";
-	/** renderer layout style. */
-	layout_style?: "timeline" | "gantt" | "group-bands" | "zigzag";
+	/** renderer layout style; `"auto"` => renderer default, beating the setting. */
+	layout_style?: "auto" | "timeline" | "gantt" | "group-bands" | "zigzag";
 	/** show labels next to event / event_range items. */
 	events?: boolean;
 	/** render the accompanying data table. */
@@ -140,9 +144,10 @@ const NON_LF_BREAKS = new RegExp(
 const BOOL_TRUE = new Set(["on", "true", "yes", "1"]);
 const BOOL_FALSE = new Set(["off", "false", "no", "0"]);
 const GRID_VALUES = new Set(["none", "decade", "year", "month"]);
-const THEME_VALUES = new Set(["default", "dark", "print", "pastel"]);
+const THEME_VALUES = new Set(["auto", "default", "dark", "print", "pastel"]);
 const ORIENTATION_VALUES = new Set(["horizontal", "vertical"]);
 const LAYOUT_STYLE_VALUES = new Set([
+	"auto",
 	"timeline",
 	"gantt",
 	"group-bands",
@@ -169,6 +174,11 @@ export function parseRenderDirectives(source: string): RenderDirectives {
 				if (val === "fit") {
 					out.fit = true;
 					out.scale = undefined;
+					break;
+				}
+				if (val === "auto") {
+					out.fit = false;
+					out.scale = 0;
 					break;
 				}
 				const n = Number(raw);
@@ -448,21 +458,17 @@ export function resolveRenderOptions(
 	// grid: directive wins; else the settings default ("none" is a valid renderer value).
 	resolved.grid = directives.grid ?? settings.grid;
 
-	// theme: directive wins; else an explicit (non-"auto") settings theme; else leave unset.
-	if (directives.theme) {
-		resolved.theme = directives.theme;
-	} else if (settings.theme !== "auto") {
-		resolved.theme = settings.theme;
-	}
+	// theme: directive wins over the setting; "auto" from either side leaves it unset.
+	const theme = directives.theme ?? settings.theme;
+	if (theme !== "auto") resolved.theme = theme;
 
 	// events: directive wins; else the settings default.
 	resolved.events = directives.events ?? settings.events;
 
 	// orientation / layout_style / table / legend: directive wins; else the settings default.
 	resolved.orientation = directives.orientation ?? settings.orientation;
-	resolved.layout_style =
-		directives.layout_style ??
-		(settings.layoutStyle === "auto" ? undefined : settings.layoutStyle);
+	const layoutStyle = directives.layout_style ?? settings.layoutStyle;
+	resolved.layout_style = layoutStyle === "auto" ? undefined : layoutStyle;
 	resolved.table = directives.table ?? settings.table;
 	resolved.legend = directives.legend ?? settings.legend;
 
