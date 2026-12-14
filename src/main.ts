@@ -63,7 +63,7 @@ import {
 	renderTemplateInsertion,
 	type TimelineTemplate,
 } from "./templates";
-import { createTooltipVisibility } from "./tooltip-visibility";
+import { createTooltipVisibility, placeTooltip } from "./tooltip-visibility";
 import {
 	attachUnknownLaneLines,
 	collectIgnoredDirectives,
@@ -777,10 +777,8 @@ function addItemTooltips(wrapper: HTMLElement): () => void {
 			escapeKey.attach();
 			if (target.source === "focus") {
 				// No pointer to follow: anchor below the focused item instead.
-				const rect = wrapper.getBoundingClientRect();
 				const itemRect = target.item.getBoundingClientRect();
-				tooltip.style.left = `${itemRect.left - rect.left + wrapper.scrollLeft}px`;
-				tooltip.style.top = `${itemRect.bottom - rect.top + wrapper.scrollTop + 4}px`;
+				placeTooltip(tooltip, wrapper, itemRect, 0, 4);
 			}
 		},
 		{ graceMs: TOOLTIP_LEAVE_GRACE_MS },
@@ -796,10 +794,9 @@ function addItemTooltips(wrapper: HTMLElement): () => void {
 		item.addEventListener("focus", () => tip.setFocus(item, true));
 		item.addEventListener("blur", () => tip.setFocus(item, false));
 		item.addEventListener("pointermove", (ev) => {
-			const pointerEvent = ev as PointerEvent;
-			const rect = wrapper.getBoundingClientRect();
-			tooltip.style.left = `${pointerEvent.clientX - rect.left + wrapper.scrollLeft + 12}px`;
-			tooltip.style.top = `${pointerEvent.clientY - rect.top + wrapper.scrollTop + 12}px`;
+			const { clientX, clientY } = ev as PointerEvent;
+			const pointer = new DOMRect(clientX, clientY);
+			placeTooltip(tooltip, wrapper, pointer, 12, 12);
 		});
 		item.addEventListener("pointerleave", () => tip.setPointer(item, false));
 	}
