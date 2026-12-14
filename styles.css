@@ -534,7 +534,11 @@
 .tdsl-tooltip {
 	position: absolute;
 	display: none;
-	white-space: pre;
+	white-space: pre-wrap;
+	overflow-wrap: anywhere;
+	/* Without this, shrink-to-fit squeezes the wrapped text to the space left of
+	 * the wrapper's right edge, down to one character per line (#670). */
+	width: max-content;
 	max-width: 280px;
 	background: var(--background-primary);
 	color: var(--text-normal);
