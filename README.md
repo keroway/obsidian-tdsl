@@ -201,11 +201,11 @@ Unknown keys and invalid values are ignored (the default is used), and a warning
 
 | Directive | Values | Effect |
 |---|---|---|
-| `scale` | positive number, or `fit` | pixels per year. Higher = wider / more readable. `fit` shrinks the timeline to the note width (no horizontal scroll). Omit for auto. |
+| `scale` | positive number, `fit`, or `auto` | pixels per year. Higher = wider / more readable. `fit` shrinks the timeline to the note width (no horizontal scroll). Omit to inherit the **Default scale** setting; `auto` selects the renderer's automatic scale even when the setting has a value. |
 | `grid` | `none`, `decade`, `year`, `month` | gridline density |
-| `theme` | `default`, `dark`, `print`, `pastel` | built-in colour theme |
+| `theme` | `default`, `dark`, `print`, `pastel`, `auto` | built-in colour theme. `auto` follows Obsidian light/dark even when **Default theme** forces one. |
 | `orientation` | `horizontal`, `vertical` | layout direction |
-| `layout_style` | `timeline`, `gantt`, `group-bands`, `zigzag` | renderer layout style. Unknown values are ignored. Omit for the renderer default. |
+| `layout_style` | `timeline`, `gantt`, `group-bands`, `zigzag`, `auto` | renderer layout style. Unknown values are ignored. Omit to inherit the **Default layout style** setting; `auto` selects the renderer default. |
 | `events` | `on` / `off` | show labels next to `event` / `event_range` items |
 | `table` | `on` / `off` | render the accompanying item-listing table (drawn natively in the SVG) |
 | `legend` | `on` / `off` | render a static legend panel showing lane and tag colors |

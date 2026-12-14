@@ -195,11 +195,11 @@ span main 10..50 "ある時代" {};
 
 | ディレクティブ | 値 | 効果 |
 |---|---|---|
-| `scale` | 正の数 または `fit` | 1 年あたりのピクセル数。大きいほど横に広がり読みやすい。`fit` はノート幅に縮小（横スクロールなし）。省略で自動 |
+| `scale` | 正の数、`fit`、`auto` のいずれか | 1 年あたりのピクセル数。大きいほど横に広がり読みやすい。`fit` はノート幅に縮小（横スクロールなし）。省略すると設定の**既定スケール**を継承する。`auto` は、設定に値があってもレンダラーの自動スケールを選ぶ |
 | `grid` | `none`, `decade`, `year`, `month` | グリッド線の密度 |
-| `theme` | `default`, `dark`, `print`, `pastel` | 組み込みカラーテーマ |
+| `theme` | `default`, `dark`, `print`, `pastel`, `auto` | 組み込みカラーテーマ。`auto` は、**既定テーマ**で固定していても Obsidian のライト/ダークに追従する |
 | `orientation` | `horizontal`, `vertical` | レイアウト方向 |
-| `layout_style` | `timeline`, `gantt`, `group-bands`, `zigzag` | レンダラーのレイアウトスタイル。未知の値は無視される。省略でレンダラー既定値 |
+| `layout_style` | `timeline`, `gantt`, `group-bands`, `zigzag`, `auto` | レンダラーのレイアウトスタイル。未知の値は無視される。省略すると設定の**既定レイアウトスタイル**を継承する。`auto` はレンダラー既定値を選ぶ |
 | `events` | `on` / `off` | `event` / `event_range` のラベル表示 |
 | `table` | `on` / `off` | データ表の併記 |
 | `legend` | `on` / `off` | 凡例の併記 |

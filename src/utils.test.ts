@@ -242,6 +242,48 @@ describe("resolveRenderOptions", () => {
 		expect(r.theme).toBeUndefined();
 	});
 
+	it.each([5, "fit"] as const)(
+		"`scale: auto` directive overrides the setting %s",
+		(scale) => {
+			const r = resolveRenderOptions(parseRenderDirectives("//! scale: auto"), {
+				...DEFAULT_SETTINGS,
+				scale,
+			});
+			expect(r.scale).toBe(0);
+			expect(r.fit).toBe(false);
+		},
+	);
+
+	it("`theme: auto` / `layout_style: auto` directives override fixed settings", () => {
+		const r = resolveRenderOptions(
+			parseRenderDirectives("//! theme: AUTO\n//! layout_style: Auto"),
+			{ ...DEFAULT_SETTINGS, theme: "dark", layoutStyle: "gantt" },
+		);
+		expect(r.theme).toBeUndefined();
+		expect(r.layout_style).toBeUndefined();
+	});
+
+	it("the last of `auto` and a fixed value wins", () => {
+		const fixed = resolveRenderOptions(
+			parseRenderDirectives(
+				"//! scale: auto\n//! scale: fit\n//! theme: auto\n//! theme: print",
+			),
+		);
+		expect(fixed).toMatchObject({ fit: true, scale: 0, theme: "print" });
+		const auto = resolveRenderOptions(
+			parseRenderDirectives("//! scale: fit\n//! scale: auto"),
+		);
+		expect(auto).toMatchObject({ fit: false, scale: 0 });
+	});
+
+	it("does not warn about `auto` values", () => {
+		expect(
+			collectIgnoredDirectives(
+				"//! scale: auto\n//! theme: auto\n//! layout_style: auto",
+			),
+		).toEqual([]);
+	});
+
 	it("settings scale: fit produces fit=true / scale=0", () => {
 		const r = resolveRenderOptions({}, { ...DEFAULT_SETTINGS, scale: "fit" });
 		expect(r.fit).toBe(true);
