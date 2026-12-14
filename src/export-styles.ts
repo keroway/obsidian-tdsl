@@ -245,9 +245,36 @@ export function buildExportStyles(theme: string | undefined): string {
 }
 
 /**
+ * A full-size rect in the theme's background colour. Text colours are baked
+ * into the export, so a transparent background would leave them unreadable on
+ * a page of the opposite scheme (#668). A real element, unlike CSS
+ * `background`, is honoured by every SVG consumer.
+ */
+function backgroundRect(doc: Document, theme: string | undefined): Element {
+	const [x = "0", y = "0"] =
+		doc.documentElement
+			.getAttribute("viewBox")
+			?.trim()
+			.split(/[\s,]+/) ?? [];
+	const rect = doc.createElementNS(SVG_NS, "rect");
+	for (const [name, value] of Object.entries({
+		class: "tdsl-export-bg",
+		x,
+		y,
+		width: "100%",
+		height: "100%",
+		fill: paletteFor(theme).bandEven,
+	})) {
+		rect.setAttribute(name, value);
+	}
+	return rect;
+}
+
+/**
  * Embeds {@link buildExportStyles} as a `<style>` element at the start of the
- * SVG root. Returns the input unchanged when it is not parseable SVG, so an
- * export is never lost to this step.
+ * SVG root, followed by the theme's background rect. Returns the input
+ * unchanged when it is not parseable SVG, so an export is never lost to this
+ * step.
  */
 export function embedExportStyles(
 	svg: string,
@@ -263,5 +290,7 @@ export function embedExportStyles(
 	// Prepended so the renderer's own <style> (later in document order) wins
 	// wherever it does set a value.
 	root.insertBefore(style, root.firstChild);
+	// Behind everything the renderer draws.
+	root.insertBefore(backgroundRect(doc, theme), style.nextSibling);
 	return serializer.serializeToString(root);
 }

@@ -632,6 +632,94 @@ describe("data table colours follow the theme (#449)", () => {
 	});
 });
 
+describe("explicit theme background keeps the table readable (#668)", () => {
+	const css = readFileSync("styles.css", "utf8");
+	const source =
+		'timeline "T" { unit year; range 0..10; } lane "A" as a {} span a 1..5 "X" {}; span a 6..8 "Y" {};';
+	const themes = ["default", "dark", "pastel", "print"] as const;
+
+	const render = async (theme: string) => {
+		const wasm = await import("@keroway/tdsl-wasm");
+		wasm.initSync({
+			module: readFileSync("node_modules/@keroway/tdsl-wasm/tdsl_wasm_bg.wasm"),
+		});
+		const opts = new wasm.JsRenderOptions();
+		opts.theme = theme;
+		opts.show_table = true;
+		return wasm.render_svg_from_source_with_options(source, 0, opts);
+	};
+	const mount = (svg: string) => {
+		const doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+		return document.adoptNode(doc.documentElement);
+	};
+	const reset = () => {
+		document.head.replaceChildren();
+		document.body.replaceChildren();
+		document.body.className = "";
+	};
+
+	/** WCAG 2.x contrast ratio of two `#rrggbb` colours. */
+	const contrast = (a: string, b: string) => {
+		const luminance = (hex: string) => {
+			expect(hex).toMatch(/^#[0-9a-f]{6}$/);
+			const [r = 0, g = 0, bl = 0] = [1, 3, 5].map((i) => {
+				const c = Number.parseInt(hex.slice(i, i + 2), 16) / 255;
+				return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+			});
+			return 0.2126 * r + 0.7152 * g + 0.0722 * bl;
+		};
+		const [hi = 0, lo = 0] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+		return (hi + 0.05) / (lo + 0.05);
+	};
+	const cellFill = () => {
+		const cell = document.querySelector(".tdsl-table-cell");
+		expect(cell).not.toBeNull();
+		return getComputedStyle(cell as Element).fill;
+	};
+
+	it.each(themes)("%s preview, in either colour scheme", async (theme) => {
+		const svg = await render(theme);
+		for (const scheme of ["theme-light", "theme-dark"]) {
+			reset();
+			document.body.className = scheme;
+			const style = document.createElement("style");
+			style.textContent = css;
+			document.head.appendChild(style);
+			const host = document.createElement("div");
+			host.className = "tdsl-preview";
+			host.setAttribute("data-tdsl-theme", theme);
+			host.appendChild(mount(svg));
+			document.body.appendChild(host);
+			const root = document.querySelector(".tdsl-root") as Element;
+			expect(
+				contrast(getComputedStyle(root).background, cellFill()),
+			).toBeGreaterThanOrEqual(4.5);
+		}
+		reset();
+	});
+
+	it.each(themes)("%s export", async (theme) => {
+		reset();
+		document.body.appendChild(
+			mount(embedExportStyles(await render(theme), theme)),
+		);
+		const bg = document.querySelector(".tdsl-export-bg");
+		expect(bg?.previousElementSibling?.tagName).toBe("style");
+		expect(
+			contrast(bg?.getAttribute("fill") ?? "", cellFill()),
+		).toBeGreaterThanOrEqual(4.5);
+		reset();
+	});
+
+	it("starts the background at the viewBox origin", () => {
+		const out = embedExportStyles(
+			'<svg xmlns="http://www.w3.org/2000/svg" viewBox="-5 -6 10 10"/>',
+			"dark",
+		);
+		expect(out).toContain('x="-5" y="-6" width="100%" height="100%"');
+	});
+});
+
 describe("item tooltip wraps long note / link text (#670)", () => {
 	// Comments are stripped so a commented-out declaration cannot satisfy it.
 	const css = readFileSync("styles.css", "utf8").replace(
