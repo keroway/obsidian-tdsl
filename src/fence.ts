@@ -731,10 +731,32 @@ function rawHtmlBlockCloser(text: string): string | null {
 }
 
 /**
+ * Length of the list markers opening `text`, including nested ones (`- - `,
+ * #675). Stops before a thematic break (`- * * *`) and before a nested marker
+ * followed by 5+ spaces, which starts indented code (#596). The first marker is
+ * always counted.
+ */
+function htmlListHeadLength(text: string): number {
+	let length = 0;
+	for (;;) {
+		const rest = text.slice(length);
+		const head = LIST_ITEM_HEAD_RE.exec(rest)?.[0];
+		if (head === undefined) return length;
+		if (length > 0 && THEMATIC_BREAK_RE.test(rest)) return length;
+		const gap =
+			textColumns(text.slice(0, length + head.length)) -
+			textColumns(text.slice(0, length) + head.trimEnd());
+		if (gap > 4) return length || head.length;
+		length += head.length;
+	}
+}
+
+/**
  * The text of line `index` with its container removed, for HTML block start
  * detection: blockquote markers (`> <pre>`, #453) and an unquoted list item's
- * marker (`- <pre>`) or continuation indent (`    <pre>` under `1. item`,
- * #498). `listColumn` is the item's content column (0 outside a list item).
+ * markers (`- <pre>`, `- - <pre>`) or continuation indent (`    <pre>` under
+ * `1. item`, #498). `listColumn` is the innermost item's content column (0
+ * outside a list item).
  */
 function htmlBlockText(
 	lines: readonly string[],
@@ -744,11 +766,11 @@ function htmlBlockText(
 	const depth = quoteDepth(line);
 	// Resolve the list inside the blockquote (`> - <pre>`, #500).
 	const text = stripQuotes(line);
-	const head = LIST_ITEM_HEAD_RE.exec(text);
-	if (head) {
+	const headLength = htmlListHeadLength(text);
+	if (headLength > 0) {
 		return {
-			text: text.slice(head[0].length),
-			listColumn: textColumns(head[0]),
+			text: text.slice(headLength),
+			listColumn: textColumns(text.slice(0, headLength)),
 		};
 	}
 	const indent = leadingColumns(text);
