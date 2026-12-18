@@ -1925,6 +1925,30 @@ describe("HTML in a quote opened behind a list marker hides fences (#682)", () =
 	});
 });
 
+describe("U+00A0 line short of the list item column is not blank (#683)", () => {
+	it.each([
+		["list item", ["- ~~~tdsl", "  body"], "", "  ~~~"],
+		["quoted list item", ["> - ~~~tdsl", ">   body"], "> ", ">   ~~~"],
+	])("%s: ends the fence at the U+00A0 line", (_, head, quote, close) => {
+		const lines = [...head, `${quote}\u00a0`, close];
+		expect(findTdslFenceAtCursor(lines, 1)).toEqual({
+			status: "missing-close",
+		});
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+
+	it.each([
+		["list item", ["- ~~~tdsl", "  body", "", "  ~~~"]],
+		["list item, CR-only line", ["- ~~~tdsl", "  body", "\r", "  ~~~"]],
+		["quoted list item", ["> - ~~~tdsl", ">   body", "> ", ">   ~~~"]],
+	])("%s: keeps the fence across a blank line", (_, lines) => {
+		expect(findTdslFenceAtCursor(lines, 1)).toMatchObject({
+			status: "found",
+			range: { openLine: 0, closeLine: 3 },
+		});
+	});
+});
+
 describe("line outside a child list inside a quote ends the fence (#660)", () => {
 	const lines = [
 		"- > - ~~~tdsl",
