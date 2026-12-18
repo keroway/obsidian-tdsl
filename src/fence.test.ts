@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { findTdslFenceAtCursor, listTdslFenceRanges } from "./fence";
+import {
+	findTdslFenceAtCursor,
+	isInsideCodeBlock,
+	listTdslFenceRanges,
+} from "./fence";
 
 describe("findTdslFenceAtCursor", () => {
 	it("finds a tdsl fence when the cursor is on a body line", () => {
@@ -1278,6 +1282,27 @@ describe("HTML block opened behind nested list markers (#675)", () => {
 	it("keeps a thematic break inside a list item as a block boundary", () => {
 		const lines = ["- * * *", "<span>", "```tdsl", "x", "```"];
 		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+});
+
+describe("5+ spaces after a list marker win over an HTML block start (#677)", () => {
+	it.each([
+		["-     <pre>", "      next"],
+		["-     <div>", "      next"],
+		["> -     <pre>", ">       next"],
+	])("treats `%s` and the next line as indented code", (first, second) => {
+		const lines = [first, second];
+		expect(isInsideCodeBlock(lines, 0, first.length - 1)).toBe(true);
+		expect(isInsideCodeBlock(lines, 1, second.length - 2)).toBe(true);
+	});
+
+	it("still opens raw HTML for `- <pre>`", () => {
+		const lines = ["- <pre>", "  next"];
+		expect(isInsideCodeBlock(lines, 0, 6)).toBe(false);
+		expect(isInsideCodeBlock(lines, 1, 5)).toBe(false);
+		expect(
+			listTdslFenceRanges(["- <pre>", "  ```tdsl", "  x", "  ```"]),
+		).toEqual([]);
 	});
 });
 

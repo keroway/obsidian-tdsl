@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Templates** — `Insert timeline template` no longer treats indented code that starts with a tag after 5+ spaces behind a list marker (`-     <pre>`) as outside a code block ([#677](https://github.com/keroway/obsidian-tdsl/issues/677))
 - **Editor** — a `~~~tdsl` example inside a raw HTML block that opens behind nested list markers (`- - <pre>`, `- - <div>`) is no longer treated as a block by formatting, lint fixes and highlighting ([#675](https://github.com/keroway/obsidian-tdsl/issues/675))
 - **Editor** — `<!--` written inside an Obsidian `%%` comment no longer hides the `tdsl` blocks after it from formatting, lint fixes and highlighting ([#676](https://github.com/keroway/obsidian-tdsl/issues/676))
 - **Theme** — with an explicit theme that differs from Obsidian's light / dark mode, the data table and other text are no longer unreadable: the diagram is painted with the theme's background in the preview, and SVG / PNG exports now have an opaque background instead of a transparent one ([#668](https://github.com/keroway/obsidian-tdsl/issues/668))
