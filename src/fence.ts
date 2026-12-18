@@ -759,21 +759,35 @@ function htmlListHeadLength(text: string): number {
  * markers (`- <pre>`, `- - <pre>`) or continuation indent (`    <pre>` under
  * `1. item`, #498). `listColumn` is the innermost item's content column (0
  * outside a list item).
+ *
+ * `depth` is the quote depth the block lives in. `listQuoteDepth` is set when a
+ * quote opens behind the list marker (`- > <pre>`, #682): the item then encloses
+ * that quote, and `listColumn` is measured after `listQuoteDepth` markers
+ * instead of after all of them.
  */
 function htmlBlockText(
 	lines: readonly string[],
 	index: number,
 	opaque: ReadonlySet<number>,
-): { text: string; listColumn: number } {
+): {
+	text: string;
+	listColumn: number;
+	depth: number;
+	listQuoteDepth: number | null;
+} {
 	const line = lines[index] ?? "";
 	const depth = quoteDepth(line);
 	// Resolve the list inside the blockquote (`> - <pre>`, #500).
 	const text = stripQuotes(line);
 	const headLength = htmlListHeadLength(text);
 	if (headLength > 0) {
+		const rest = text.slice(headLength);
+		const inner = quoteDepth(rest);
 		return {
-			text: text.slice(headLength),
+			text: stripQuotes(rest),
 			listColumn: textColumns(text.slice(0, headLength)),
+			depth: depth + inner,
+			listQuoteDepth: inner > 0 ? depth : null,
 		};
 	}
 	const indent = leadingColumns(text);
@@ -788,10 +802,24 @@ function htmlBlockText(
 			indent - column <= 3 &&
 			(indent >= 4 || indent >= column)
 		) {
-			return { text: text.trimStart(), listColumn: column };
+			return {
+				text: text.trimStart(),
+				listColumn: column,
+				depth,
+				listQuoteDepth: null,
+			};
 		}
 	}
-	return { text, listColumn: 0 };
+	return { text, listColumn: 0, depth, listQuoteDepth: null };
+}
+
+/** Indent of `line` as measured against the list item holding an HTML block. */
+function htmlItemIndent(line: string, listQuoteDepth: number | null): number {
+	return leadingColumns(
+		listQuoteDepth === null
+			? stripQuotes(line)
+			: stripQuoteDepth(line, listQuoteDepth),
+	);
 }
 
 function closesRawHtml(line: string, closer: string): boolean {
@@ -980,9 +1008,11 @@ function* scanFences(
 	let rawHtmlTag: string | null = null;
 	let rawHtmlDepth = 0;
 	let rawHtmlListColumn = 0;
+	let rawHtmlListQuoteDepth: number | null = null;
 	let blockHtml = false;
 	let blockHtmlDepth = 0;
 	let blockHtmlListColumn = 0;
+	let blockHtmlListQuoteDepth: number | null = null;
 	// Blockquote depth at which the open HTML comment started.
 	let commentDepth = 0;
 	// Content column of the list item the open comment started in (0 = none).
@@ -1025,7 +1055,7 @@ function* scanFences(
 			rawHtmlTag !== null &&
 			rawHtmlListColumn >= 2 &&
 			line.trim() !== "" &&
-			leadingColumns(stripQuotes(line)) < rawHtmlListColumn
+			htmlItemIndent(line, rawHtmlListQuoteDepth) < rawHtmlListColumn
 		) {
 			rawHtmlTag = null;
 		}
@@ -1040,7 +1070,7 @@ function* scanFences(
 			(quoteDepth(line) < blockHtmlDepth ||
 				stripQuotes(line).trim() === "" ||
 				(blockHtmlListColumn >= 2 &&
-					leadingColumns(stripQuotes(line)) < blockHtmlListColumn))
+					htmlItemIndent(line, blockHtmlListQuoteDepth) < blockHtmlListColumn))
 		) {
 			blockHtml = false;
 		}
@@ -1085,8 +1115,9 @@ function* scanFences(
 			if (closer !== null) {
 				if (!closesRawHtml(html.text, closer)) {
 					rawHtmlTag = closer;
-					rawHtmlDepth = quoteDepth(line);
+					rawHtmlDepth = html.depth;
 					rawHtmlListColumn = html.listColumn;
+					rawHtmlListQuoteDepth = html.listQuoteDepth;
 				}
 				inParagraph = false;
 				continue;
@@ -1097,8 +1128,9 @@ function* scanFences(
 					(!inParagraph && startsLoneTagHtml(html.text)))
 			) {
 				blockHtml = true;
-				blockHtmlDepth = quoteDepth(line);
+				blockHtmlDepth = html.depth;
 				blockHtmlListColumn = html.listColumn;
+				blockHtmlListQuoteDepth = html.listQuoteDepth;
 				prevBlank = false;
 				prevCode = false;
 				inParagraph = false;

@@ -1875,6 +1875,56 @@ describe("line outside the list item cannot continue its quote (#606)", () => {
 	);
 });
 
+describe("HTML in a quote opened behind a list marker hides fences (#682)", () => {
+	const fence = ["~~~tdsl", "body", "~~~"];
+	const quoted = fence.map((l) => `  > ${l}`);
+
+	it.each(["<pre>", "<script>", "<div>", "<span>"])(
+		"hides a fence in the quote after `- > %s`",
+		(opener) => {
+			const lines = [`- > ${opener}`, ...quoted];
+			expect(listTdslFenceRanges(lines)).toEqual([]);
+			expect(findTdslFenceAtCursor(lines, 2)).toEqual({
+				status: "not-in-block",
+			});
+		},
+	);
+
+	it("resolves the quote behind a list inside an outer quote", () => {
+		const lines = ["> - > <pre>", ...fence.map((l) => `>   > ${l}`)];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+
+	it.each(["<pre>", "<div>"])(
+		"detects a fence after leaving the quote of `- > %s`",
+		(opener) => {
+			const inItem = [`- > ${opener}`, ...fence.map((l) => `  ${l}`)];
+			expect(listTdslFenceRanges(inItem)).toEqual([
+				{ openLine: 1, closeLine: 3, prefix: "  " },
+			]);
+			const topLevel = [`- > ${opener}`, "", ...fence];
+			expect(listTdslFenceRanges(topLevel)).toEqual([
+				{ openLine: 2, closeLine: 4, prefix: "" },
+			]);
+			expect(findTdslFenceAtCursor(topLevel, 3).status).toBe("found");
+		},
+	);
+
+	it("ends the block on a quoted line short of the item's content column", () => {
+		const lines = ["- > <pre>", ...fence.map((l) => `> ${l}`)];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 1, closeLine: 3, prefix: "> " },
+		]);
+	});
+
+	it("ends the raw block at its closing tag inside the quote", () => {
+		const lines = ["- > <pre>", "  > </pre>", ...quoted];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 2, closeLine: 4, prefix: "  > " },
+		]);
+	});
+});
+
 describe("line outside a child list inside a quote ends the fence (#660)", () => {
 	const lines = [
 		"- > - ~~~tdsl",
