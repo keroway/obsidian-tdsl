@@ -250,20 +250,22 @@ function inListItem(
 /**
  * Content column of the list item enclosing a line indented `indent` columns
  * (the nearest earlier non-blank line indented less must be its marker line),
- * or 0 when no item encloses it.
+ * or 0 when no item encloses it. Lines in `opaque` are literal text (code or
+ * HTML block bodies), so a list marker there opens no item.
  */
 function enclosingListColumn(
 	lines: readonly string[],
 	index: number,
 	indent: number,
 	depth = 0,
+	opaque?: ReadonlySet<number>,
 ): number {
 	for (let k = index - 1; k >= 0; k--) {
 		const raw = lines[k] ?? "";
 		// Inside a blockquote the search stops where the quote ends.
 		if (depth > 0 && quoteDepth(raw) < depth) return 0;
 		const line = depth > 0 ? stripQuotes(raw) : raw;
-		if (line.trim() === "") continue;
+		if (line.trim() === "" || opaque?.has(k)) continue;
 		if (leadingColumns(line) < indent) {
 			// `- - item`: the innermost item's content column counts (#525).
 			const column = listContentColumn(line);
@@ -761,6 +763,7 @@ function htmlListHeadLength(text: string): number {
 function htmlBlockText(
 	lines: readonly string[],
 	index: number,
+	opaque: ReadonlySet<number>,
 ): { text: string; listColumn: number } {
 	const line = lines[index] ?? "";
 	const depth = quoteDepth(line);
@@ -774,9 +777,17 @@ function htmlBlockText(
 		};
 	}
 	const indent = leadingColumns(text);
-	if (indent >= 4) {
-		const column = enclosingListColumn(lines, index, indent, depth);
-		if (column > 0 && indent - column <= 3) {
+	// A content column is at least 2 (`- `). The backward search is quadratic on
+	// long items, so under 4 columns it runs only for lines that can open HTML.
+	if (indent >= 4 || (indent >= 2 && text.trimStart().startsWith("<"))) {
+		const column = enclosingListColumn(lines, index, indent, depth, opaque);
+		// Under 4 columns, a line short of the content column is outside the item
+		// (#681).
+		if (
+			column > 0 &&
+			indent - column <= 3 &&
+			(indent >= 4 || indent >= column)
+		) {
 			return { text: text.trimStart(), listColumn: column };
 		}
 	}
@@ -986,6 +997,8 @@ function* scanFences(
 	// Container of the open paragraph: quote depth and list content column.
 	let paragraphDepth = 0;
 	let paragraphListColumn = 0;
+	// Code and HTML block body lines seen so far.
+	const opaque = new Set<number>();
 	for (let i = frontmatterEnd(lines); i < lines.length; i++) {
 		const line = lines[i] ?? "";
 		// An HTML comment opened inside a blockquote ends where the quote does
@@ -1018,6 +1031,7 @@ function* scanFences(
 		}
 		if (rawHtmlTag !== null) {
 			if (closesRawHtml(line, rawHtmlTag)) rawHtmlTag = null;
+			opaque.add(i);
 			continue;
 		}
 		// A type 6 HTML block ends at a blank line or where its quote ends.
@@ -1031,6 +1045,7 @@ function* scanFences(
 			blockHtml = false;
 		}
 		if (blockHtml) {
+			opaque.add(i);
 			prevBlank = false;
 			prevCode = false;
 			inParagraph = false;
@@ -1050,6 +1065,8 @@ function* scanFences(
 			if (open) {
 				const { closeLine, end } = findClose(lines, i, open);
 				yield { openLine: i, open, closeLine, end };
+				// The open line may carry the item's marker, so it stays visible.
+				for (let k = i + 1; k < end; k++) opaque.add(k);
 				// An unclosed block runs to the end of its container; resume
 				// scanning after it.
 				i = end - 1;
@@ -1060,7 +1077,7 @@ function* scanFences(
 				inParagraph = false;
 				continue;
 			}
-			const html = htmlBlockText(lines, i);
+			const html = htmlBlockText(lines, i, opaque);
 			// `-     <pre>` starts the item with indented code, not an HTML block
 			// (#677).
 			const listCode = LIST_CODE_HEAD_RE.exec(stripQuotes(line));
@@ -1167,7 +1184,7 @@ function* scanFences(
 		state = advanceInlineState(line, state, laterCloser);
 		if (!wasComment && state.comment) {
 			commentDepth = quoteDepth(line);
-			commentListColumn = htmlBlockText(lines, i).listColumn;
+			commentListColumn = htmlBlockText(lines, i, opaque).listColumn;
 		}
 	}
 }

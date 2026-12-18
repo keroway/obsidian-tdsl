@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — HTML that opens on a list continuation line indented 2–3 columns now ends with the list item, so a `tdsl` block after the list is formatted, lint-fixed and highlighted again ([#681](https://github.com/keroway/obsidian-tdsl/issues/681))
 - **Templates** — `Insert timeline template` no longer treats indented code that starts with a tag after 5+ spaces behind a list marker (`-     <pre>`) as outside a code block ([#677](https://github.com/keroway/obsidian-tdsl/issues/677))
 - **Editor** — a `~~~tdsl` example inside a raw HTML block that opens behind nested list markers (`- - <pre>`, `- - <div>`) is no longer treated as a block by formatting, lint fixes and highlighting ([#675](https://github.com/keroway/obsidian-tdsl/issues/675))
 - **Editor** — `<!--` written inside an Obsidian `%%` comment no longer hides the `tdsl` blocks after it from formatting, lint fixes and highlighting ([#676](https://github.com/keroway/obsidian-tdsl/issues/676))
