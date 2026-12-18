@@ -64,6 +64,12 @@ interface Fence {
 	bare: boolean;
 }
 
+/**
+ * Only spaces/tabs (and a CRLF's `\r`) make a blank line; `trim()` would also
+ * drop U+00A0, which is body text (#683).
+ */
+const BLANK_LINE_RE = /^[ \t\r]*$/;
+
 /** Display width of `text` from column 0; a tab advances to the next multiple of 4. */
 function textColumns(text: string): number {
 	let cols = 0;
@@ -453,7 +459,10 @@ function findClose(
 		// inner quote (`> - > ~~~`), not part of the container (#656).
 		if (quotedListIndent >= 2) {
 			const inItem = stripQuoteDepth(line, depth);
-			if (inItem.trim() !== "" && leadingColumns(inItem) < quotedListIndent) {
+			if (
+				!BLANK_LINE_RE.test(inItem) &&
+				leadingColumns(inItem) < quotedListIndent
+			) {
 				return { closeLine: -1, end: j };
 			}
 		}
@@ -463,8 +472,7 @@ function findClose(
 			open.quoteAfterList &&
 			quotedColumn !== null &&
 			quotedColumn >= 2 &&
-			// Only spaces/tabs make a blank line; a U+00A0 line is body text.
-			!/^[ \t\r]*$/.test(stripQuoteDepth(line, innerQuoteDepth)) &&
+			!BLANK_LINE_RE.test(stripQuoteDepth(line, innerQuoteDepth)) &&
 			columnsAfterQuotes(line, innerQuoteDepth) < quotedColumn
 		) {
 			return { closeLine: -1, end: j };
@@ -473,7 +481,7 @@ function findClose(
 		// the item cannot close a fence inside it.
 		if (
 			listIndent >= 2 &&
-			line.trim() !== "" &&
+			!BLANK_LINE_RE.test(line) &&
 			leadingColumns(line) < listIndent
 		) {
 			return { closeLine: -1, end: j };
