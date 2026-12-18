@@ -1328,6 +1328,15 @@ describe("HTML opened on a list continuation line ends with the item (#681)", ()
 		},
 	);
 
+	it.each([
+		["code block", ["```text", "- item", "  ```"]],
+		["raw HTML block", ["<pre>", "- item", "  </pre>"]],
+		["HTML block", ["<div>", "- item", ""]],
+	])("ignores a list marker inside a %s", (_name, before) => {
+		const lines = [...before, "  <pre>", "~~~tdsl", "body", "~~~", "</pre>"];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+
 	it("keeps a block short of the content column outside the item", () => {
 		const lines = ["1. item", "  <pre>", "~~~tdsl", "body", "~~~"];
 		expect(listTdslFenceRanges(lines)).toEqual([]);
