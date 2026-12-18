@@ -774,9 +774,16 @@ function htmlBlockText(
 		};
 	}
 	const indent = leadingColumns(text);
-	if (indent >= 4) {
+	// A content column is at least 2 (`- `).
+	if (indent >= 2) {
 		const column = enclosingListColumn(lines, index, indent, depth);
-		if (column > 0 && indent - column <= 3) {
+		// Under 4 columns, a line short of the content column is outside the item
+		// (#681).
+		if (
+			column > 0 &&
+			indent - column <= 3 &&
+			(indent >= 4 || indent >= column)
+		) {
 			return { text: text.trimStart(), listColumn: column };
 		}
 	}
