@@ -607,6 +607,8 @@ interface InlineState {
 	comment: boolean;
 	/** Length of an inline code span's opening backtick run still unclosed, or 0. */
 	span: number;
+	/** Inside an Obsidian `%% ... %%` comment (multi-line, #526). */
+	obsidian: boolean;
 }
 
 /** Index of the first backtick run of exactly `n` backticks at or after `from`, or -1. */
@@ -630,27 +632,37 @@ function findBacktickRun(line: string, n: number, from: number): number {
  * `<!--` and closes at the next `-->`, possibly on a later line. `<!--` does
  * not open a comment inside an inline code span (which may span lines within a
  * paragraph, #442) or when escaped with a backslash.
+ *
+ * Obsidian `%%` comments are tracked in the same pass, so whichever opens first
+ * wins: `%%` inside an HTML comment or code span is literal (#526), and so is
+ * `<!--` inside a `%%` comment (#676).
  */
 function advanceInlineState(
 	line: string,
 	state: InlineState,
 	laterCloser: (n: number) => boolean = () => true,
 ): InlineState {
-	let { comment, span } = state;
+	let { comment, span, obsidian } = state;
 	let i = 0;
 	while (i < line.length) {
-		if (comment) {
+		if (obsidian) {
+			const close = line.indexOf("%%", i);
+			if (close === -1) break;
+			i = close + 2;
+			obsidian = false;
+		} else if (comment) {
 			const close = line.indexOf("-->", i);
-			if (close === -1) return { comment, span };
+			if (close === -1) break;
 			i = close + 3;
 			comment = false;
 		} else if (span > 0) {
 			const close = findBacktickRun(line, span, i);
-			if (close === -1) return { comment, span };
+			if (close === -1) break;
 			i = close + span;
 			span = 0;
 		} else if (line[i] === "\\") {
-			i += 2;
+			// `\%%` still toggles an Obsidian comment, so keep its first `%`.
+			i += line[i + 1] === "%" ? 1 : 2;
 		} else if (line[i] === "`") {
 			let j = i;
 			while (line[j] === "`") j++;
@@ -672,11 +684,14 @@ function advanceInlineState(
 		} else if (line.startsWith("<!--", i)) {
 			comment = true;
 			i += 4;
+		} else if (line.startsWith("%%", i)) {
+			obsidian = true;
+			i += 2;
 		} else {
 			i++;
 		}
 	}
-	return { comment, span };
+	return { comment, span, obsidian };
 }
 
 /**
@@ -782,61 +797,6 @@ const LONE_TAG_RE = new RegExp(
 
 function startsLoneTagHtml(line: string): boolean {
 	return LONE_TAG_RE.test(stripQuotes(line));
-}
-
-/**
- * Whether an Obsidian `%%` comment is open after `line`. Each `%%` toggles the
- * state; inline code spans and HTML comments on the line are ignored first so
- * a `%%` inside them does not count (#526).
- */
-function advanceObsidianComment(
-	line: string,
-	open: boolean,
-	spanBefore = 0,
-	laterCloser: (n: number) => boolean = () => false,
-): boolean {
-	let isOpen = open;
-	let span = spanBefore;
-	let i = 0;
-	while (i < line.length) {
-		if (isOpen) {
-			// Inside a comment, backticks and `<!--` are literal; only `%%` ends it.
-			const close = line.indexOf("%%", i);
-			if (close === -1) break;
-			isOpen = false;
-			i = close + 2;
-		} else if (span > 0) {
-			// Continuation of a code span opened on an earlier line (#529).
-			const close = findBacktickRun(line, span, i);
-			if (close === -1) break;
-			i = close + span;
-			span = 0;
-		} else if (line[i] === "\\" && line[i + 1] === "`") {
-			i += 2;
-		} else if (line[i] === "`") {
-			let j = i;
-			while (line[j] === "`") j++;
-			const n = j - i;
-			const close = findBacktickRun(line, n, j);
-			if (close !== -1) {
-				i = close + n;
-			} else if (laterCloser(n)) {
-				break;
-			} else {
-				i = j;
-			}
-		} else if (line.startsWith("<!--", i)) {
-			const close = line.indexOf("-->", i + 4);
-			if (close === -1) break;
-			i = close + 3;
-		} else if (line.startsWith("%%", i)) {
-			isOpen = true;
-			i += 2;
-		} else {
-			i++;
-		}
-	}
-	return isOpen;
 }
 
 /**
@@ -983,7 +943,7 @@ function* scanFences(
 	lines: readonly string[],
 	onIndentedCode?: (line: number) => void,
 ): Generator<ScannedFence> {
-	let state: InlineState = { comment: false, span: 0 };
+	let state: InlineState = { comment: false, span: 0, obsidian: false };
 	let rawHtmlTag: string | null = null;
 	let rawHtmlDepth = 0;
 	let rawHtmlListColumn = 0;
@@ -994,8 +954,6 @@ function* scanFences(
 	let commentDepth = 0;
 	// Content column of the list item the open comment started in (0 = none).
 	let commentListColumn = 0;
-	// Inside an Obsidian `%% ... %%` comment (multi-line, #526).
-	let obsidianComment = false;
 	let prevBlank = true;
 	let prevCode = false;
 	// Indent that continues code opened on a list marker line, or 0.
@@ -1011,7 +969,7 @@ function* scanFences(
 		// An HTML comment opened inside a blockquote ends where the quote does
 		// (#504); a line with fewer `>` markers leaves the container.
 		if (state.comment && quoteDepth(line) < commentDepth) {
-			state = { comment: false, span: 0 };
+			state = { comment: false, span: 0, obsidian: false };
 		}
 		// An HTML comment opened in a list item ends where the item does (#506).
 		if (
@@ -1021,7 +979,7 @@ function* scanFences(
 			stripQuotes(line).trim() !== "" &&
 			leadingColumns(stripQuotes(line)) < commentListColumn
 		) {
-			state = { comment: false, span: 0 };
+			state = { comment: false, span: 0, obsidian: false };
 		}
 		// An HTML block inside a blockquote ends where the quote does.
 		if (rawHtmlTag !== null && quoteDepth(line) < rawHtmlDepth) {
@@ -1059,20 +1017,13 @@ function* scanFences(
 		if (line.trim() === "") {
 			// A blank line ends the paragraph, so an unclosed code span cannot
 			// continue past it. An open comment does continue.
-			state = { comment: state.comment, span: 0 };
+			state = { ...state, span: 0 };
 			prevBlank = true;
 			inParagraph = false;
 			continue;
 		}
-		if (obsidianComment) {
-			// Inside an Obsidian `%% ... %%` comment: fence markers are hidden text.
-			prevBlank = false;
-			prevCode = false;
-			inParagraph = true;
-			obsidianComment = advanceObsidianComment(line, true);
-			continue;
-		}
-		if (!state.comment) {
+		// Inside either kind of comment, fence markers are hidden text.
+		if (!state.comment && !state.obsidian) {
 			const open = parseOpenFence(lines, i);
 			if (open) {
 				const { closeLine, end } = findClose(lines, i, open);
@@ -1080,7 +1031,7 @@ function* scanFences(
 				// An unclosed block runs to the end of its container; resume
 				// scanning after it.
 				i = end - 1;
-				state = { comment: false, span: 0 };
+				state = { comment: false, span: 0, obsidian: false };
 				// Indented code may directly follow a fenced block (#582).
 				prevBlank = true;
 				prevCode = false;
@@ -1176,7 +1127,6 @@ function* scanFences(
 			inParagraph = true;
 		}
 		const wasComment = state.comment;
-		const spanBefore = state.span;
 		const laterCloser = (n: number): boolean => {
 			for (let k = i + 1; k < lines.length; k++) {
 				const next = lines[k] ?? "";
@@ -1190,14 +1140,6 @@ function* scanFences(
 			return false;
 		};
 		state = advanceInlineState(line, state, laterCloser);
-		if (!wasComment && !state.comment) {
-			obsidianComment = advanceObsidianComment(
-				line,
-				false,
-				spanBefore,
-				laterCloser,
-			);
-		}
 		if (!wasComment && state.comment) {
 			commentDepth = quoteDepth(line);
 			commentListColumn = htmlBlockText(lines, i).listColumn;

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — `<!--` written inside an Obsidian `%%` comment no longer hides the `tdsl` blocks after it from formatting, lint fixes and highlighting ([#676](https://github.com/keroway/obsidian-tdsl/issues/676))
 - **Theme** — with an explicit theme that differs from Obsidian's light / dark mode, the data table and other text are no longer unreadable: the diagram is painted with the theme's background in the preview, and SVG / PNG exports now have an opaque background instead of a transparent one ([#668](https://github.com/keroway/obsidian-tdsl/issues/668))
 - **Tooltip** — a long `note` or `link` now wraps inside the item tooltip instead of running past its box; line breaks are kept, and in fullscreen the tooltip opens above the item when it would be cut off at the bottom ([#670](https://github.com/keroway/obsidian-tdsl/issues/670))
 - **Templates** — `Insert timeline template` on a continuation line of a child list in a quote opened on a list item line (`- > - …`) now indents the block to the child item's content column ([#661](https://github.com/keroway/obsidian-tdsl/issues/661))
