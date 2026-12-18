@@ -1061,7 +1061,10 @@ function* scanFences(
 				continue;
 			}
 			const html = htmlBlockText(lines, i);
-			const closer = rawHtmlBlockCloser(html.text);
+			// `-     <pre>` starts the item with indented code, not an HTML block
+			// (#677).
+			const listCode = LIST_CODE_HEAD_RE.exec(stripQuotes(line));
+			const closer = listCode === null ? rawHtmlBlockCloser(html.text) : null;
 			if (closer !== null) {
 				if (!closesRawHtml(html.text, closer)) {
 					rawHtmlTag = closer;
@@ -1072,8 +1075,9 @@ function* scanFences(
 				continue;
 			}
 			if (
-				startsBlockHtml(html.text) ||
-				(!inParagraph && startsLoneTagHtml(html.text))
+				listCode === null &&
+				(startsBlockHtml(html.text) ||
+					(!inParagraph && startsLoneTagHtml(html.text)))
 			) {
 				blockHtml = true;
 				blockHtmlDepth = quoteDepth(line);
@@ -1094,7 +1098,6 @@ function* scanFences(
 				leadingColumns(line) >= 4 && isUnquotedIndentedCode(lines, i)
 					? 0
 					: quoteDepth(line);
-			const listCode = LIST_CODE_HEAD_RE.exec(stripQuotes(line));
 			const continuesListCode =
 				listCodeColumn > 0 &&
 				leadingColumns(stripQuotes(line)) >= listCodeColumn;
