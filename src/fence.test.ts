@@ -1249,6 +1249,38 @@ describe("HTML block in a quoted list or a list div/span hides fences (#500)", (
 	});
 });
 
+describe("HTML block opened behind nested list markers (#675)", () => {
+	it.each(["pre", "div"])("hides a fence inside `- - <%s>`", (tag) => {
+		const lines = [
+			`- - <${tag}>`,
+			"    ~~~tdsl",
+			"    text",
+			"    ~~~",
+			`    </${tag}>`,
+		];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 2)).toEqual({ status: "not-in-block" });
+	});
+
+	it("detects a real fence after the nested list ends", () => {
+		const lines = ["- - <pre>", "    text", "", "```tdsl", "x", "```"];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 3, closeLine: 5, prefix: "" },
+		]);
+	});
+
+	// 5+ spaces after a nested marker start indented code, not an HTML block.
+	it("does not open raw HTML from code after a nested marker", () => {
+		const lines = ["- -     <pre>", "", "```tdsl", "x", "```"];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+	});
+
+	it("keeps a thematic break inside a list item as a block boundary", () => {
+		const lines = ["- * * *", "<span>", "```tdsl", "x", "```"];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+});
+
 describe("unclosed backtick does not disable comment detection (#510)", () => {
 	const commented = ["<!--", "```tdsl", "timeline {}", "```", "-->"];
 
