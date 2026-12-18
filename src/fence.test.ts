@@ -1599,6 +1599,32 @@ describe("fence inside an Obsidian %% comment is not a code block (#526)", () =>
 	});
 });
 
+describe("HTML comment opener inside an Obsidian %% comment is literal (#676)", () => {
+	const fence = ["", "~~~tdsl", "timeline {}", "~~~"];
+
+	it.each([
+		["同一行", ["%% <!-- %%"]],
+		["複数行", ["%% <!--", "%%"]],
+		["%% 内の後続行", ["%%", "<!--", "%%"]],
+	])("%sでも後続のブロックを検出する", (_, head) => {
+		const lines = [...head, ...fence];
+		const openLine = head.length + 1;
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine, closeLine: openLine + 2, prefix: "" },
+		]);
+		expect(findTdslFenceAtCursor(lines, openLine + 1).status).toBe("found");
+	});
+
+	it.each([
+		["単独の HTML コメント", ["<!-- %%"]],
+		["%% を閉じた後の HTML コメント", ["%% note %% <!--"]],
+		["複数行の %% を閉じた後の HTML コメント", ["%%", "%% <!--"]],
+	])("%sの中のフェンスは除外する", (_, head) => {
+		const lines = [...head, ...fence, "-->"];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+});
+
 describe("inline code containing %% is not a comment opener (#529)", () => {
 	const fence = ["", "~~~tdsl", "timeline {}", "~~~"];
 	const expected = [{ openLine: 2, closeLine: 4, prefix: "" }];
