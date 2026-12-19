@@ -6,6 +6,20 @@ import { describe, expect, it } from "vitest";
 const readJson = (path: string) =>
 	JSON.parse(readFileSync(path, "utf8")) as Record<string, string>;
 
+// 末尾のリンク定義のうち、版を上げるときに手で張り替える 2 件を検査し、不整合なラベルを返す（#688）。
+const staleChangelogLinks = (changelog: string, version: string) => {
+	const links = new Map(
+		[...changelog.matchAll(/^\[([^\]]+)\]: (\S+)$/gm)].map((m) => [m[1], m[2]]),
+	);
+	const expected = [
+		["Unreleased", `v${version}...HEAD`],
+		[version, `...v${version}`],
+	] as const;
+	return expected
+		.filter(([label, range]) => !links.get(label)?.endsWith(range))
+		.map(([label]) => label);
+};
+
 describe("version consistency", () => {
 	const manifest = readJson("manifest.json");
 	const pkg = readJson("package.json");
@@ -30,6 +44,31 @@ describe("version consistency", () => {
 			...readFileSync("CHANGELOG.md", "utf8").matchAll(/^## \[([^\]]+)\]/gm),
 		].map((m) => m[1]);
 		expect(headings).toContain(manifest.version);
+	});
+
+	it("CHANGELOG.md の Unreleased と現行版のリンクが manifest.json の version を指す", () => {
+		const changelog = readFileSync("CHANGELOG.md", "utf8");
+		expect(
+			staleChangelogLinks(changelog, manifest.version as string),
+		).toStrictEqual([]);
+	});
+
+	it("CHANGELOG のリンク検査は現行版リンクの欠落と Unreleased の旧版参照を検出する", () => {
+		const current = [
+			"## [1.1.0] - 2026-01-02",
+			"[Unreleased]: https://example.com/compare/v1.1.0...HEAD",
+			"[1.1.0]: https://example.com/compare/v1.0.0...v1.1.0",
+		].join("\n");
+		expect(staleChangelogLinks(current, "1.1.0")).toStrictEqual([]);
+		expect(
+			staleChangelogLinks(current.replace(/^\[1\.1\.0\]: .*$/m, ""), "1.1.0"),
+		).toStrictEqual(["1.1.0"]);
+		expect(
+			staleChangelogLinks(
+				current.replace("v1.1.0...HEAD", "v1.0.0...HEAD"),
+				"1.1.0",
+			),
+		).toStrictEqual(["Unreleased"]);
 	});
 
 	it("SECURITY.md の対応系列が manifest.json の major.minor を含む", () => {
