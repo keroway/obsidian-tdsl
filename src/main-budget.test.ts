@@ -115,7 +115,9 @@ import mainSource from "./main.ts?raw";
 // Raised by 2 (issue #612): setupPanZoom()'s wheel handler cancels the event only
 // when zoomViewBox() actually changes the view. It cannot be extracted — the
 // handler closes over setupPanZoom()'s viewBox state.
-const MAIN_TS_LINE_BUDGET = 1373;
+// Raised by 1 (issue #698): the same handler's horizontal-input guard gained a
+// comment line.
+const MAIN_TS_LINE_BUDGET = 1374;
 
 describe("src/main.ts size budget", () => {
 	const lineCount = mainSource.split("\n").length - 1;

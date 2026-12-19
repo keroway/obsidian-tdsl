@@ -839,7 +839,8 @@ function setupPanZoom(wrapper: HTMLElement, svg: SVGSVGElement): void {
 	svg.addEventListener(
 		"wheel",
 		(ev) => {
-			if (ev.deltaY === 0) return; // horizontal-only input is not a zoom (#358)
+			// Horizontal-dominant input is not a zoom (#358, #698); covers deltaY 0.
+			if (ev.deltaY === 0 || Math.abs(ev.deltaX) > Math.abs(ev.deltaY)) return;
 			const focus = viewBoxPointFromClient(
 				svg.getBoundingClientRect(),
 				current,
