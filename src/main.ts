@@ -248,14 +248,16 @@ class TdslPreview extends MarkdownRenderChild {
 	 * again.
 	 */
 	private showLargeDiagramGuard(wrapper: HTMLElement): void {
-		const notice = wrapper.createDiv({ cls: "tdsl-notice tdsl-notice-info" });
+		const notice = wrapper.createDiv({
+			cls: "tdsl-notice tdsl-notice-info tdsl-large-guard",
+		});
 		notice.createSpan({ text: "ℹ " });
 		notice.createSpan({
 			text: "This is a large diagram. Rendering it may briefly block the UI.",
 		});
 		const button = wrapper.createEl("button", {
 			text: "Render diagram",
-			cls: "tdsl-toolbar-button",
+			cls: "tdsl-toolbar-button tdsl-large-guard-button",
 			attr: { type: "button" },
 		});
 		button.addEventListener("click", () => {

@@ -764,12 +764,19 @@
 	}
 
 	/* Editing aids, not part of the diagram: warnings, info notices, lint rows
-	 * and the syntax-reference link are all screen-only. */
-	.tdsl-preview .tdsl-notice,
+	 * and the syntax-reference link are all screen-only. The large-diagram
+	 * confirmation is the exception (#699): it is all the block shows, so its
+	 * text stays to say why the page has no diagram. Its button does not. */
+	.tdsl-preview .tdsl-notice:not(.tdsl-large-guard),
 	.tdsl-preview .tdsl-lint-banner,
 	.tdsl-preview .tdsl-error-help,
 	.tdsl-preview .tdsl-toolbar,
+	.tdsl-preview .tdsl-large-guard-button,
 	.tdsl-preview .tdsl-tooltip {
 		display: none;
+	}
+
+	.tdsl-preview .tdsl-large-guard::after {
+		content: " The diagram was not rendered, so it is not printed.";
 	}
 }
