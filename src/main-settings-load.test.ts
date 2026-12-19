@@ -40,6 +40,7 @@ function setup(loadData: () => Promise<unknown>) {
 	}
 	const notice = vi.fn();
 	const logError = vi.fn();
+	const tab = { cancelPendingSaves: vi.fn(), refresh: vi.fn() };
 	const deps = {
 		Plugin: FakePlugin,
 		DEFAULT_SETTINGS,
@@ -50,7 +51,10 @@ function setup(loadData: () => Promise<unknown>) {
 				notice(message);
 			}
 		},
-		TdslSettingTab: class {},
+		TdslSettingTab: class {
+			cancelPendingSaves = tab.cancelPendingSaves;
+			refresh = tab.refresh;
+		},
 		tdslEditorHighlight: [],
 		rerenderMarkdownPreviewView: () => false,
 	};
@@ -64,6 +68,7 @@ function setup(loadData: () => Promise<unknown>) {
 		iterateAllLeaves,
 		notice,
 		logError,
+		tab,
 	};
 }
 
@@ -135,6 +140,75 @@ describe("TimelineDslPlugin startup when settings load (#602)", () => {
 			expect.stringContaining("settings saved"),
 		);
 		consoleError.mockRestore();
+	});
+});
+
+describe("TimelineDslPlugin when data.json changes externally (#700)", () => {
+	const stored = (grid: string) => ({ ...DEFAULT_SETTINGS, grid });
+
+	it("reloads, refreshes the tab and previews, and does not save", async () => {
+		const loadData = vi.fn(async () => stored("year"));
+		const t = setup(loadData);
+		await t.plugin.onload();
+		loadData.mockResolvedValue(stored("month"));
+
+		await t.plugin.onExternalSettingsChange();
+
+		expect(t.plugin.settings.grid).toBe("month");
+		expect(t.tab.cancelPendingSaves).toHaveBeenCalled();
+		expect(t.tab.refresh).toHaveBeenCalledTimes(1);
+		expect(t.iterateAllLeaves).toHaveBeenCalledTimes(1);
+		expect(t.saveData).not.toHaveBeenCalled();
+	});
+
+	it("cancels pending saves before the reload resolves", async () => {
+		const loadData = vi.fn(async () => stored("year"));
+		const t = setup(loadData);
+		await t.plugin.onload();
+		loadData.mockReturnValue(new Promise(() => {}));
+
+		void t.plugin.onExternalSettingsChange();
+
+		expect(t.tab.cancelPendingSaves).toHaveBeenCalledTimes(1);
+	});
+
+	it("keeps the previous settings and file when the reload fails", async () => {
+		const loadData = vi.fn(async () => stored("year"));
+		const t = setup(loadData);
+		await t.plugin.onload();
+		const error = new Error("partial sync");
+		loadData.mockRejectedValue(error);
+
+		await t.plugin.onExternalSettingsChange();
+		await t.plugin.saveSettings();
+
+		expect(t.plugin.settings.grid).toBe("year");
+		expect(t.logError).toHaveBeenCalledWith("reload settings", error);
+		expect(t.saveData).not.toHaveBeenCalled();
+	});
+
+	it("keeps the previous settings when there is no data", async () => {
+		const loadData = vi.fn(async (): Promise<unknown> => stored("year"));
+		const t = setup(loadData);
+		await t.plugin.onload();
+		loadData.mockResolvedValue(null);
+
+		await t.plugin.onExternalSettingsChange();
+
+		expect(t.plugin.settings.grid).toBe("year");
+		expect(t.saveData).not.toHaveBeenCalled();
+	});
+
+	it("saves again once a later reload succeeds", async () => {
+		const loadData = vi.fn(async () => stored("year"));
+		loadData.mockRejectedValueOnce(new Error("broken data.json"));
+		const t = setup(loadData);
+		await t.plugin.onload();
+
+		await t.plugin.onExternalSettingsChange();
+		await t.plugin.saveSettings();
+
+		expect(t.saveData).toHaveBeenCalledTimes(1);
 	});
 });
 
