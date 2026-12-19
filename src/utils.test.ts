@@ -119,7 +119,7 @@ describe("SYNTAX_REFERENCE_URL", () => {
 	it("is an absolute https URL", () => {
 		const url = new URL(SYNTAX_REFERENCE_URL);
 		expect(url.protocol).toBe("https:");
-		expect(url.hostname).toBe("timeline-dsl-lp.pages.dev");
+		expect(url.hostname).toBe("tdsl.keroway.com");
 	});
 
 	it("points at the English locale (the plugin UI is English)", () => {

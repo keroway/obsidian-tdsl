@@ -375,7 +375,7 @@ CI classifies the changed files and runs only the affected checks among test (`p
 |---|---|
 | [keroway/timeline-dsl](https://github.com/keroway/timeline-dsl) | The Timeline DSL compiler (Rust + WASM). CLI, WebUI, GitHub Actions integration |
 | [WebUI](https://keroway.github.io/timeline-dsl/) | Real-time browser editor — full Wikidata support |
-| [Landing page](https://timeline-dsl-lp.pages.dev/) | Overview and feature tour |
+| [Landing page](https://tdsl.keroway.com/) | Overview and feature tour |
 | [VS Code extension](https://marketplace.visualstudio.com/items?itemName=keroway.timeline-dsl) | Syntax highlighting for `.tdsl` files |
 | [@keroway/tdsl-wasm](https://www.npmjs.com/package/@keroway/tdsl-wasm) | WASM package used by this plugin |
 

@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Links** — the syntax reference link shown with compile errors and the README landing page link now point to `tdsl.keroway.com`, replacing the `pages.dev` address that is going to be retired ([#695](https://github.com/keroway/obsidian-tdsl/issues/695))
 - **Editor** — a line holding only non-breaking spaces (U+00A0) that falls short of a list item's indent is no longer treated as blank, so an unclosed `tdsl` fence in the item no longer pulls the lines after it into formatting, lint fixes and highlighting ([#683](https://github.com/keroway/obsidian-tdsl/issues/683))
 - **Editor** — a `~~~tdsl` example inside an HTML block that opens in a quote behind a list marker (`- > <pre>`) is no longer treated as a block by formatting, lint fixes and highlighting ([#682](https://github.com/keroway/obsidian-tdsl/issues/682))
 - **Editor** — HTML that opens on a list continuation line indented 2–3 columns now ends with the list item, so a `tdsl` block after the list is formatted, lint-fixed and highlighted again ([#681](https://github.com/keroway/obsidian-tdsl/issues/681))
