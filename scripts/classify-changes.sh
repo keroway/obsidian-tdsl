@@ -49,9 +49,11 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 		lint=true
 		typecheck=true
 		;;
+	# esbuild も tsconfig.json を読み、型チェックが通る変更でも main.js の生成コードが変わる（#593）。
 	tsconfig.json)
 		lint=true
 		typecheck=true
+		build=true
 		;;
 	biome.json)
 		lint=true
