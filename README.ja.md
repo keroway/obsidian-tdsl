@@ -367,7 +367,7 @@ CI は変更されたファイルを分類し、影響を受けるチェック�
 |---|---|
 | [keroway/timeline-dsl](https://github.com/keroway/timeline-dsl) | Timeline DSL コンパイラ本体（Rust + WASM）。CLI / WebUI / GitHub Actions 対応 |
 | [WebUI](https://keroway.github.io/timeline-dsl/) | ブラウザで動くリアルタイムエディタ。Wikidata 連携もフル対応 |
-| [ランディングページ](https://timeline-dsl-lp.pages.dev/) | 機能紹介・概要 |
+| [ランディングページ](https://tdsl.keroway.com/) | 機能紹介・概要 |
 | [VS Code 拡張](https://marketplace.visualstudio.com/items?itemName=keroway.timeline-dsl) | `.tdsl` ファイルのシンタックスハイライト |
 | [@keroway/tdsl-wasm](https://www.npmjs.com/package/@keroway/tdsl-wasm) | このプラグインが使用する WASM パッケージ |
 
