@@ -40,14 +40,17 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 		build=true
 		typos=true
 		;;
+	# 以下の設定・配布物は説明文やコメントを持つので typos も起動する（#687）。
 	esbuild.config.mjs)
 		lint=true
 		build=true
+		typos=true
 		;;
 	vitest.config.ts)
 		test=true
 		lint=true
 		typecheck=true
+		typos=true
 		;;
 	tsconfig.json)
 		lint=true
@@ -60,16 +63,19 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 	version-bump.mjs)
 		test=true
 		lint=true
+		typos=true
 		;;
 	# src/version-consistency.test.ts が両ファイルを直接読んで版の整合を検査する（#514）。
 	manifest.json | versions.json)
 		test=true
 		lint=true
+		typos=true
 		;;
 	# src/export-styles.test.ts が styles.css を直接読んで配色の整合性を検査する（#401）。
 	styles.css)
 		test=true
 		lint=true
+		typos=true
 		;;
 	# ローカルフック設定・just タスク。biome の対象外だが lint ジョブの設定面と地続き。
 	lefthook.yml | justfile)

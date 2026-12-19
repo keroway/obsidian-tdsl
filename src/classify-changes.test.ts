@@ -46,16 +46,17 @@ describe("classify-changes.sh", () => {
 		[[".github/agent-automation.yml"], ["typos"]],
 		// 既存の分類（挙動を変えていないこと）
 		[["src/main.ts"], ["test", "lint", "typecheck", "build", "typos"]],
-		[["esbuild.config.mjs"], ["lint", "build"]],
-		[["vitest.config.ts"], ["test", "lint", "typecheck"]],
+		// #687: 説明文・コメントを含むので typos も必要
+		[["esbuild.config.mjs"], ["lint", "build", "typos"]],
+		[["vitest.config.ts"], ["test", "lint", "typecheck", "typos"]],
 		[["tsconfig.json"], ["lint", "typecheck"]],
 		[["biome.json"], ["lint"]],
-		[["version-bump.mjs"], ["test", "lint"]],
+		[["version-bump.mjs"], ["test", "lint", "typos"]],
 		// #514: src/version-consistency.test.ts が両ファイルを直接読むので test も必要
-		[["manifest.json"], ["test", "lint"]],
-		[["versions.json"], ["test", "lint"]],
+		[["manifest.json"], ["test", "lint", "typos"]],
+		[["versions.json"], ["test", "lint", "typos"]],
 		// #401: src/export-styles.test.ts が styles.css を直接読むので test も必要
-		[["styles.css"], ["test", "lint"]],
+		[["styles.css"], ["test", "lint", "typos"]],
 		// #630: src/version-consistency.test.ts が両ファイルを直接読むので test も必要
 		[["SECURITY.md"], ["test", "typos"]],
 		[["THIRD-PARTY-NOTICES.md"], ["test", "typos"]],
