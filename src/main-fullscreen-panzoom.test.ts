@@ -448,6 +448,48 @@ describe("horizontal-only wheel input (#358)", () => {
 		expect(clone.getAttribute("viewBox")).toBe("200 100 400 200");
 		expect(wheelEvent.defaultPrevented).toBe(false);
 	});
+
+	function diagonalWheel(deltaX: number, deltaY: number) {
+		const { TdslFullscreenModal } = loadFullscreenModal();
+		const source = makeSvg("0 0 800 400");
+		source.dataset.tdslFullViewBox = "0 0 800 400";
+		source.setAttribute("viewBox", "200 100 400 200");
+		const modal = new TdslFullscreenModal({}, source);
+		modal.onOpen();
+		const clone = modal.contentEl.querySelector("svg") as SVGSVGElement;
+		Object.defineProperty(clone, "getBoundingClientRect", {
+			value: () => ({ left: 0, top: 0, width: 800, height: 400 }),
+		});
+		const event = new WheelEvent("wheel", {
+			deltaX,
+			deltaY,
+			cancelable: true,
+		});
+		Object.defineProperty(event, "clientX", { value: 400 });
+		Object.defineProperty(event, "clientY", { value: 200 });
+		clone.dispatchEvent(event);
+		return { event, viewBox: clone.getAttribute("viewBox") };
+	}
+
+	it.each([
+		[100, 1],
+		[-100, -1],
+	])(
+		"leaves horizontal-dominant input (%i, %i) to the page (#698)",
+		(dx, dy) => {
+			const { event, viewBox } = diagonalWheel(dx, dy);
+
+			expect(viewBox).toBe("200 100 400 200");
+			expect(event.defaultPrevented).toBe(false);
+		},
+	);
+
+	it("still zooms when the vertical component dominates (#698)", () => {
+		const { event, viewBox } = diagonalWheel(1, -100);
+
+		expect(viewBox).not.toBe("200 100 400 200");
+		expect(event.defaultPrevented).toBe(true);
+	});
 });
 
 describe("wheel at a zoom limit (#612)", () => {
