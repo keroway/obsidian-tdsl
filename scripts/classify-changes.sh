@@ -93,6 +93,11 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 		test=true
 		typos=true
 		;;
+	# src/readme-examples.test.ts が両 README の tdsl 例を同梱 WASM で検査する（#692）。
+	README.md | README.ja.md)
+		test=true
+		typos=true
+		;;
 	*.md | _typos.toml)
 		typos=true
 		;;

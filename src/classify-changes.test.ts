@@ -64,7 +64,9 @@ describe("classify-changes.sh", () => {
 		[["THIRD-PARTY-NOTICES.md"], ["test", "typos"]],
 		// #657: 同テストが CHANGELOG.md の現行版見出しを読む
 		[["CHANGELOG.md"], ["test", "typos"]],
-		[["README.md"], ["typos"]],
+		// #692: src/readme-examples.test.ts が両 README の tdsl 例を読む
+		[["README.md"], ["test", "typos"]],
+		[["README.ja.md"], ["test", "typos"]],
 		[["docs/guide.md"], ["typos"]],
 		[["_typos.toml"], ["typos"]],
 	] as [string[], Job[]][])("%j → %j", (files, expected) => {
