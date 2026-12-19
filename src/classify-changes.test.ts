@@ -51,6 +51,8 @@ describe("classify-changes.sh", () => {
 		[["vitest.config.ts"], ["test", "lint", "typecheck", "typos"]],
 		[["tsconfig.json"], ["lint", "typecheck"]],
 		[["biome.json"], ["lint"]],
+		// #691: biome.json の vcs.useIgnoreFile で検査対象が変わる
+		[[".gitignore"], ["lint"]],
 		[["version-bump.mjs"], ["test", "lint", "typos"]],
 		// #514: src/version-consistency.test.ts が両ファイルを直接読むので test も必要
 		[["manifest.json"], ["test", "lint", "typos"]],
@@ -85,7 +87,6 @@ describe("classify-changes.sh", () => {
 		".claude/settings.json",
 		"plans/001-foo.txt",
 		"docs/assets/preview-light.png",
-		".gitignore",
 		".editorconfig",
 		"LICENSE",
 	])("%s は起動不要と確認済みなので何も起動しない", (file) => {
@@ -107,10 +108,18 @@ describe("classify-changes.sh", () => {
 			"lint",
 			"typos",
 		]);
+		expect(classify([".gitignore", "version-bump.mjs"])).toEqual([
+			"test",
+			"lint",
+			"typos",
+		]);
 	});
 
 	it("起動不要なファイルが混ざっても他の分類を打ち消さない", () => {
-		expect(classify([".gitignore", "lefthook.yml"])).toEqual(["lint", "typos"]);
+		expect(classify([".editorconfig", "lefthook.yml"])).toEqual([
+			"lint",
+			"typos",
+		]);
 	});
 
 	it("空の変更一覧では何も起動しない（空行を未分類として全起動しない）", () => {
