@@ -127,3 +127,17 @@ describe("TdslSettingTab closing with uncommitted input (#614)", () => {
 		expect(t.saved).toEqual([expected]);
 	});
 });
+
+describe("TdslSettingTab refresh after an external change (#700)", () => {
+	it("redraws only while the tab is on screen", () => {
+		const t = setup();
+		const display = vi.spyOn(t.tab, "display");
+
+		t.tab.refresh();
+		expect(display).toHaveBeenCalledTimes(1);
+
+		t.tab.hide();
+		t.tab.refresh();
+		expect(display).toHaveBeenCalledTimes(1);
+	});
+});

@@ -989,6 +989,27 @@ export default class TimelineDslPlugin extends Plugin {
 		}
 	}
 
+	// data.json changed outside Obsidian (sync etc.): reload, never write (#700).
+	async onExternalSettingsChange(): Promise<void> {
+		// A pending debounced save must not overwrite the new file while it loads.
+		this.settingTab?.cancelPendingSaves();
+		try {
+			const data = await this.loadData();
+			if (data === null || data === undefined) return;
+			this.settings = sanitizeSettings(data);
+		} catch (e) {
+			// Keep the previous settings, and leave the unreadable file alone.
+			this.settingsLoadFailed = true;
+			logError("reload settings", e);
+			new Notice("Timeline DSL: Could not reload settings.");
+			return;
+		}
+		this.settingsLoadFailed = false;
+		this.settingTab?.cancelPendingSaves(); // Armed while loading.
+		this.settingTab?.refresh();
+		this.rerenderPreviews();
+	}
+
 	async saveSettings(): Promise<void> {
 		if (this.settingsLoadFailed) {
 			// Changes still apply to this session; only persisting them is skipped.
@@ -1004,10 +1025,13 @@ export default class TimelineDslPlugin extends Plugin {
 				new Notice("Timeline DSL: Could not save settings.");
 			}
 		}
-		// Re-render all open Markdown previews so the new settings take effect
-		// immediately without requiring the user to reopen the note. Tracked so a
-		// previewMode API removal (private Obsidian API) surfaces instead of
-		// silently leaving previews stale — see issue #276.
+		this.rerenderPreviews();
+	}
+
+	// Re-render all open Markdown previews so new settings take effect without
+	// reopening the note. Tracked so a previewMode API removal (private Obsidian
+	// API) surfaces instead of silently leaving previews stale — see issue #276.
+	private rerenderPreviews(): void {
 		let markdownLeafCount = 0;
 		let rerenderedCount = 0;
 		this.app.workspace.iterateAllLeaves((leaf) => {
@@ -1039,6 +1063,7 @@ class TdslSettingTab extends PluginSettingTab {
 	// so the debounce below must look the component up at fire time rather
 	// than capture the one that was live when the keystroke happened.
 	private scaleInput: TextComponent | null = null;
+	private visible = false;
 	// The scale field accepts multi-character words (`auto` / `fit`), so its
 	// validation must not run per keystroke: typing `f` of `fit` would look
 	// invalid and rewrite the field before the word can be finished. Parsing,
@@ -1080,13 +1105,20 @@ class TdslSettingTab extends PluginSettingTab {
 	 * moment (or not at all, if unload follows).
 	 */
 	hide(): void {
+		this.visible = false;
 		this.debouncedScaleCommit.flush(); // First: it saves all pending (#614).
 		this.debouncedSave.flush();
 		super.hide();
 	}
 
+	/** Redraws an open tab after the settings were replaced underneath it. */
+	refresh(): void {
+		if (this.visible) this.display();
+	}
+
 	display(): void {
 		const { containerEl } = this;
+		this.visible = true;
 		containerEl.empty();
 
 		containerEl.createEl("p", {

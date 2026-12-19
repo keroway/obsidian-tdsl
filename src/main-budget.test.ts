@@ -117,7 +117,10 @@ import mainSource from "./main.ts?raw";
 // handler closes over setupPanZoom()'s viewBox state.
 // Raised by 1 (issue #698): the same handler's horizontal-input guard gained a
 // comment line.
-const MAIN_TS_LINE_BUDGET = 1374;
+// Raised by 31 (issue #700): onExternalSettingsChange() reloads data.json and the
+// settings tab gained refresh(). It cannot be extracted — both need the live
+// Plugin/tab instances (loadData, pending debounces, display()).
+const MAIN_TS_LINE_BUDGET = 1405;
 
 describe("src/main.ts size budget", () => {
 	const lineCount = mainSource.split("\n").length - 1;

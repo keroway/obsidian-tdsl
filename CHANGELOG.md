@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Settings** — settings changed outside Obsidian (for example by a sync service) are now reloaded, and open previews and the settings tab are updated, so a later change no longer writes the old settings back over them ([#700](https://github.com/keroway/obsidian-tdsl/issues/700))
 - **Print** — a large diagram still waiting for `Render diagram` no longer prints as a lone button: the button is left out and the message stays, saying that the diagram is not printed ([#699](https://github.com/keroway/obsidian-tdsl/issues/699))
 - **Links** — the syntax reference link shown with compile errors and the README landing page link now point to `tdsl.keroway.com`, replacing the `pages.dev` address that is going to be retired ([#695](https://github.com/keroway/obsidian-tdsl/issues/695))
 - **Editor** — a line holding only non-breaking spaces (U+00A0) that falls short of a list item's indent is no longer treated as blank, so an unclosed `tdsl` fence in the item no longer pulls the lines after it into formatting, lint fixes and highlighting ([#683](https://github.com/keroway/obsidian-tdsl/issues/683))
