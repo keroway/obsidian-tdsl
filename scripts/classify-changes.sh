@@ -56,7 +56,8 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 		lint=true
 		typecheck=true
 		;;
-	biome.json)
+	# biome.json の vcs.useIgnoreFile により、.gitignore は Biome の検査対象を変える（#691）。
+	biome.json | .gitignore)
 		lint=true
 		;;
 	# src/version-bump.test.ts がこのスクリプトを子プロセスで実行して版同期を検査する（#622）。
@@ -96,7 +97,7 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 		typos=true
 		;;
 	# 検査ジョブの対象になく、起動する必要が無いと確認済みのパス。
-	.claude/* | plans/* | docs/* | .gitignore | .editorconfig | LICENSE)
+	.claude/* | plans/* | docs/* | .editorconfig | LICENSE)
 		;;
 	*)
 		all
