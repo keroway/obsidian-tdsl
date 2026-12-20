@@ -1022,6 +1022,23 @@ describe("fence inside a block-level HTML block (type 6) is not a code block (#4
 		]);
 	});
 
+	it.each(["\u00a0", "x"])(
+		"does not end the HTML block at a %j line (#705)",
+		(body) => {
+			const lines = ["<div>", body, "~~~tdsl", "timeline {}", "~~~", "</div>"];
+			expect(listTdslFenceRanges(lines)).toEqual([]);
+			expect(findTdslFenceAtCursor(lines, 3)).toEqual({
+				status: "not-in-block",
+			});
+		},
+	);
+
+	it("ends the HTML block at an empty line (#705)", () => {
+		const lines = ["<div>", "", "~~~tdsl", "timeline {}", "~~~", "</div>"];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+		expect(findTdslFenceAtCursor(lines, 3)).toMatchObject({ status: "found" });
+	});
+
 	it("keeps a fence preceded by a blank line inside a div", () => {
 		const lines = ["<div>", "", "```tdsl", "x", "```", "</div>"];
 		expect(listTdslFenceRanges(lines)).toEqual([

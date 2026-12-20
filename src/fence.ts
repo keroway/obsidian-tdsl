@@ -1101,7 +1101,7 @@ function* scanFences(
 		if (
 			blockHtml &&
 			(quoteDepth(line) < blockHtmlDepth ||
-				stripQuotes(line).trim() === "" ||
+				BLANK_LINE_RE.test(stripQuotes(line)) ||
 				(blockHtmlListColumn >= 2 &&
 					htmlItemIndent(line, blockHtmlListQuoteDepth) < blockHtmlListColumn))
 		) {
