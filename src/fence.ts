@@ -198,25 +198,41 @@ const LIST_ITEM_HEAD_RE = /^[ \t]*(?:[-*+]|\d{1,9}[.)])[ \t]+/;
 /** Like `LIST_ITEM_HEAD_RE`, but spans every marker on the line (`- - `, #523). */
 const NESTED_LIST_HEAD_RE = /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+/;
 
-/** A list marker followed by 5+ spaces: the item starts with indented code. */
-const LIST_CODE_HEAD_RE =
-	/^([ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*?(?:[-*+]|\d{1,9}[.)])) {5,}\S/;
+/** One quote or list marker with its leading whitespace; group 1 = the marker. */
+const CONTAINER_TOKEN_RE = /[ \t]*(>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))/y;
 
 /**
- * `LIST_CODE_HEAD_RE` behind any chain of quote and list markers
- * (`- > -     ~~~`).
+ * A list marker followed by 5+ columns of spaces/tabs: the item starts with
+ * indented code. Returns the text up to and including that marker, or null.
+ * Tabs count up to the next tab stop, not as one character (#712). With
+ * `throughQuotes`, quote markers may precede it (`- > -     ~~~`).
  */
-const NESTED_LIST_CODE_RE =
-	/^(?:[ \t]*(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t])))*?[ \t]*(?:[-*+]|\d{1,9}[.)]) {5,}\S/;
+function listCodeHead(text: string, throughQuotes = false): string | null {
+	// A sticky regex keeps `lastIndex`; restart from the head of this line.
+	CONTAINER_TOKEN_RE.lastIndex = 0;
+	for (;;) {
+		const marker = CONTAINER_TOKEN_RE.exec(text)?.[1];
+		if (marker === undefined) return null;
+		if (marker === ">") {
+			if (!throughQuotes) return null;
+			continue;
+		}
+		const head = text.slice(0, CONTAINER_TOKEN_RE.lastIndex);
+		const gap = /^[ \t]*/.exec(text.slice(head.length))?.[0] ?? "";
+		const width = textColumns(head + gap) - textColumns(head);
+		const rest = text.slice(head.length + gap.length);
+		if (width >= 5 && /^\S/.test(rest)) return head;
+	}
+}
 
 /**
  * Content column of the innermost list item opened on `text`, or null when the
- * line opens none. With 5+ spaces after the marker the content starts one
+ * line opens none. With 5+ columns after the marker the content starts one
  * column after it and the rest is indented code (#596).
  */
 function listContentColumn(text: string): number | null {
-	const code = LIST_CODE_HEAD_RE.exec(text);
-	if (code) return textColumns(code[1] ?? "") + 1;
+	const code = listCodeHead(text);
+	if (code !== null) return textColumns(code) + 1;
 	const head = NESTED_LIST_HEAD_RE.exec(text);
 	return head ? textColumns(head[0]) : null;
 }
@@ -402,7 +418,7 @@ function parseOpenFence(lines: readonly string[], index: number): Fence | null {
 	const open = parseFence(line);
 	if (!open) return null;
 	// `-     ~~~`: the item starts with indented code, not a fence (#596).
-	if (NESTED_LIST_CODE_RE.test(line)) return null;
+	if (listCodeHead(line, true) !== null) return null;
 	// `- >     ~~~` / `>     > ~~~`: code starts at an outer container (#711).
 	if (hasCodeIndentAfterQuote(lines, index)) return null;
 	const depth = quoteDepth(line);
@@ -1269,7 +1285,7 @@ function* scanFences(
 			const html = htmlBlockText(lines, i, opaque);
 			// `-     <pre>` starts the item with indented code, not an HTML block
 			// (#677).
-			const listCode = LIST_CODE_HEAD_RE.exec(stripQuotes(line));
+			const listCode = listCodeHead(stripQuotes(line));
 			const closer = listCode === null ? rawHtmlBlockCloser(html.text) : null;
 			if (closer !== null) {
 				if (!closesRawHtml(html.text, closer)) {
@@ -1311,9 +1327,9 @@ function* scanFences(
 			const continuesListCode =
 				listCodeColumn > 0 &&
 				leadingColumns(stripQuotes(line)) >= listCodeColumn;
-			if (listCode) {
+			if (listCode !== null) {
 				// Content starts one column after the marker; code 4 columns further.
-				listCodeColumn = textColumns(listCode[1] ?? "") + 5;
+				listCodeColumn = textColumns(listCode) + 5;
 			} else if (!continuesListCode) {
 				listCodeColumn = 0;
 			}

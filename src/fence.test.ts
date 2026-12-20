@@ -750,6 +750,25 @@ describe("indented code starting on a list marker line is not a fence (#596)", (
 		const lines = ["-     code", "", "  ~~~tdsl", "  timeline {}", "  ~~~"];
 		expect(listTdslFenceRanges(lines)).toHaveLength(1);
 	});
+
+	// The gap after the marker is measured in columns, not characters (#712).
+	it.each([
+		["-\t  ", "      "],
+		["-     ", "      "],
+		["- -\t    ", "        "],
+		["> -\t    ", ">       "],
+		["- > -\t  ", "  >       "],
+	])("ignores a fence 5 columns after %j", (head, body) => {
+		const lines = [`${head}~~~tdsl`, `${body}timeline {}`, `${body}~~~`];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 1)).toEqual({ status: "not-in-block" });
+	});
+
+	it.each(["-\t ", "-    "])("detects a fence 4 columns after %j", (head) => {
+		const lines = [`${head}~~~tdsl`, "     timeline {}", "     ~~~"];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+		expect(findTdslFenceAtCursor(lines, 1).status).toBe("found");
+	});
 });
 
 describe("indented code block inside a blockquote is not a fence (#489)", () => {
