@@ -809,6 +809,19 @@ describe("quote marker indented as code is not a blockquote (#704)", () => {
 		expect(listTdslFenceRanges(lines)).toHaveLength(1);
 		expect(findTdslFenceAtCursor(lines, 3).status).toBe("found");
 	});
+
+	it.each(["  > paragraph", "  paragraph"])(
+		"finds the list item past the continuation line %j",
+		(continuation) => {
+			const lines = ["- item", continuation, ...fenceAt("    ")];
+			expect(listTdslFenceRanges(lines)).toHaveLength(1);
+		},
+	);
+
+	it("ignores a quoted fence once a paragraph has left the list", () => {
+		const lines = ["- item", "", "paragraph", "", ...fenceAt("    ")];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
 });
 
 describe("quoted list: fence indent vs item content column (#539)", () => {
