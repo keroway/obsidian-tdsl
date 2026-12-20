@@ -1198,6 +1198,8 @@ function* scanFences(
 	let commentDepth = 0;
 	// Content column of the list item the open comment started in (0 = none).
 	let commentListColumn = 0;
+	// Quote depth measured before the item's content column (`- > <!--`, #717).
+	let commentListQuoteDepth: number | null = null;
 	let prevBlank = true;
 	let prevCode = false;
 	// Indent that continues code opened on a list marker line, or 0.
@@ -1223,7 +1225,7 @@ function* scanFences(
 			commentListColumn >= 2 &&
 			line.trim() !== "" &&
 			stripQuotes(line).trim() !== "" &&
-			leadingColumns(stripQuotes(line)) < commentListColumn
+			htmlItemIndent(line, commentListQuoteDepth) < commentListColumn
 		) {
 			state = { comment: false, span: 0, obsidian: false };
 		}
@@ -1400,7 +1402,9 @@ function* scanFences(
 		state = advanceInlineState(line, state, laterCloser);
 		if (!wasComment && state.comment) {
 			commentDepth = quoteDepth(line);
-			commentListColumn = htmlBlockText(lines, i, opaque).listColumn;
+			const opener = htmlBlockText(lines, i, opaque);
+			commentListColumn = opener.listColumn;
+			commentListQuoteDepth = opener.listQuoteDepth;
 		}
 	}
 }
