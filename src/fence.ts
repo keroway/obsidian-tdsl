@@ -296,6 +296,27 @@ function isUnquotedIndentedCode(
 }
 
 /**
+ * Whether the `>` opening the line at `index` is code text: indented 4+ columns
+ * past any enclosing list item (#704). Unlike `enclosingListColumn`, the search
+ * continues past the item's continuation lines (`  > paragraph`).
+ */
+function isQuoteMarkerInCode(lines: readonly string[], index: number): boolean {
+	const indent = leadingColumns(lines[index] ?? "");
+	if (indent < 4) return false;
+	let limit = indent;
+	for (let k = index - 1; k >= 0 && limit > 0; k--) {
+		const line = lines[k] ?? "";
+		if (line.trim() === "" || leadingColumns(line) >= limit) continue;
+		if (LIST_MARKER_RE.test(line)) {
+			const column = listContentColumn(line) ?? textColumns(line.trimEnd()) + 1;
+			return indent - column >= 4;
+		}
+		limit = leadingColumns(line);
+	}
+	return true;
+}
+
+/**
  * For a quoted line without a list marker, the content column (measured after
  * the `>` markers) of the enclosing quoted list item, or 0 when no item
  * encloses it. The search stops at a line that leaves the blockquote. The
@@ -343,13 +364,17 @@ function parseOpenFence(lines: readonly string[], index: number): Fence | null {
 	if (!open) return null;
 	// `-     ~~~`: the item starts with indented code, not a fence (#596).
 	if (NESTED_LIST_CODE_RE.test(line)) return null;
-	if (quoteDepth(line) === 0 && isUnquotedIndentedCode(lines, index)) {
+	const depth = quoteDepth(line);
+	if (depth === 0 && isUnquotedIndentedCode(lines, index)) {
+		return null;
+	}
+	// `    > ~~~`: indented that far, the `>` itself is code text (#704).
+	if (depth > 0 && isQuoteMarkerInCode(lines, index)) {
 		return null;
 	}
 	// Inside a blockquote, the container is removed first: the text after the
 	// `>` markers (and one optional space) indented 4+ columns outside a quoted
 	// list item is an indented code block too (#489).
-	const depth = quoteDepth(line);
 	if (depth > 0 && isQuotedIndentedCode(lines, index, depth)) {
 		return null;
 	}
