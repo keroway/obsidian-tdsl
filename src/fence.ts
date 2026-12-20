@@ -343,7 +343,8 @@ function parseOpenFence(lines: readonly string[], index: number): Fence | null {
 	if (!open) return null;
 	// `-     ~~~`: the item starts with indented code, not a fence (#596).
 	if (NESTED_LIST_CODE_RE.test(line)) return null;
-	if (quoteDepth(line) === 0 && isUnquotedIndentedCode(lines, index)) {
+	// Also applies to `    > ~~~`: indented that far, the `>` is code text (#704).
+	if (isUnquotedIndentedCode(lines, index)) {
 		return null;
 	}
 	// Inside a blockquote, the container is removed first: the text after the

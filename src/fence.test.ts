@@ -783,6 +783,34 @@ describe("indented code block inside a blockquote is not a fence (#489)", () => 
 	});
 });
 
+describe("quote marker indented as code is not a blockquote (#704)", () => {
+	const fenceAt = (indent: string) => [
+		`${indent}> ~~~tdsl`,
+		`${indent}> timeline {}`,
+		`${indent}> ~~~`,
+	];
+
+	it.each(["    ", "\t"])("ignores a quoted fence after %j", (indent) => {
+		const lines = fenceAt(indent);
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 1)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it("keeps a quoted fence indented 3 spaces", () => {
+		const lines = fenceAt("   ");
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+		expect(findTdslFenceAtCursor(lines, 1).status).toBe("found");
+	});
+
+	it("keeps a quoted fence indented 4 spaces inside a list item", () => {
+		const lines = ["- item", "", ...fenceAt("    ")];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+		expect(findTdslFenceAtCursor(lines, 3).status).toBe("found");
+	});
+});
+
 describe("quoted list: fence indent vs item content column (#539)", () => {
 	it("A: detects a fence indented past the item whose body returns to the item column", () => {
 		const lines = ["> - item", ">     ~~~tdsl", ">   timeline {}", ">   ~~~"];
