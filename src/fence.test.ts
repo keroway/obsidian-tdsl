@@ -2274,6 +2274,28 @@ describe("list marker inside a pre body (#716)", () => {
 	});
 });
 
+describe("HTML opened behind list, quote and child list markers (#718)", () => {
+	it.each(["pre", "div"])("hides the fence inside %s", (tag) => {
+		const lines = [
+			`- > - <${tag}>`,
+			"  >   ~~~tdsl",
+			"  >   body",
+			"  >   ~~~",
+			`  >   </${tag}>`,
+			"",
+			"~~~tdsl",
+			"real",
+			"~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 6, closeLine: 8 },
+		]);
+		expect(findTdslFenceAtCursor(lines, 2)).toEqual({
+			status: "not-in-block",
+		});
+	});
+});
+
 describe("HTML comment opened in a quote behind a list marker (#717)", () => {
 	const lines = [
 		"- > <!--",

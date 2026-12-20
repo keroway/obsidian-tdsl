@@ -960,8 +960,11 @@ function htmlBlockText(
 	if (headLength > 0) {
 		const rest = text.slice(headLength);
 		const inner = quoteDepth(rest);
+		const quoted = stripQuotes(rest);
+		// A list opened inside that quote (`- > - <pre>`, #718) heads the text too.
+		const quotedHead = inner > 0 ? htmlListHeadLength(quoted) : 0;
 		return {
-			text: stripQuotes(rest),
+			text: quoted.slice(quotedHead),
 			listColumn: textColumns(text.slice(0, headLength)),
 			depth: depth + inner,
 			listQuoteDepth: inner > 0 ? depth : null,
