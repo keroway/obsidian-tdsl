@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — the 5-column gap after a list marker that makes the rest indented code is now measured in columns, so a `~~~tdsl` example written with a tab after the marker is no longer treated as a block by formatting, lint fixes and highlighting ([#712](https://github.com/keroway/obsidian-tdsl/issues/712))
 - **Editor** — a `~~~tdsl` example indented 4+ columns after an outer quote marker (`- >     ~~~tdsl`, `>     > ~~~tdsl`) is indented code, so formatting, lint fixes and highlighting no longer treat it as a block ([#711](https://github.com/keroway/obsidian-tdsl/issues/711))
 - **Editor** — an indented `~~~tdsl` block that follows a list item's continuation line is now recognized, so formatting, lint fixes and highlighting find it ([#710](https://github.com/keroway/obsidian-tdsl/issues/710))
 - **Editor** — a fence whose opening line alternates quotes and lists (`- > - > ~~~tdsl`) is now recognized, so formatting, lint fixes and highlighting find it and no longer treat a `~~~tdsl` example inside another language's block of that shape as a block ([#706](https://github.com/keroway/obsidian-tdsl/issues/706))
