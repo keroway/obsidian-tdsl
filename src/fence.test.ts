@@ -2248,3 +2248,28 @@ describe("code indent after an outer quote (#711)", () => {
 		});
 	});
 });
+
+describe("list marker inside a pre body (#716)", () => {
+	it("does not treat the pre body as a list item", () => {
+		const lines = [
+			"<pre>",
+			"- item",
+			"</pre>",
+			"",
+			"    ~~~tdsl",
+			"    body",
+			"    ~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 5)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it("keeps the block for a real list item", () => {
+		const lines = ["- item", "", "    ~~~tdsl", "    body", "    ~~~"];
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 2, closeLine: 4 },
+		]);
+	});
+});

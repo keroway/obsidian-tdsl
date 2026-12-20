@@ -314,11 +314,13 @@ function enclosingListColumn(
 function isUnquotedIndentedCode(
 	lines: readonly string[],
 	index: number,
+	opaque?: ReadonlySet<number>,
 ): boolean {
 	const indent = leadingColumns(lines[index] ?? "");
 	if (indent < 4) return false;
 	// Inside a list item the indent is counted from the item's content column (#519).
-	const column = enclosingListColumn(lines, index, indent);
+	// Literal HTML / code bodies are not list markers (#716).
+	const column = enclosingListColumn(lines, index, indent, 0, opaque);
 	return column === 0 || indent - column >= 4;
 }
 
@@ -413,7 +415,11 @@ function hasCodeIndentAfterQuote(
  * columns outside any list item is an indented code block (CommonMark), so a
  * fence marker there is literal text, not a fence.
  */
-function parseOpenFence(lines: readonly string[], index: number): Fence | null {
+function parseOpenFence(
+	lines: readonly string[],
+	index: number,
+	opaque?: ReadonlySet<number>,
+): Fence | null {
 	const line = lines[index] ?? "";
 	const open = parseFence(line);
 	if (!open) return null;
@@ -422,7 +428,7 @@ function parseOpenFence(lines: readonly string[], index: number): Fence | null {
 	// `- >     ~~~` / `>     > ~~~`: code starts at an outer container (#711).
 	if (hasCodeIndentAfterQuote(lines, index)) return null;
 	const depth = quoteDepth(line);
-	if (depth === 0 && isUnquotedIndentedCode(lines, index)) {
+	if (depth === 0 && isUnquotedIndentedCode(lines, index, opaque)) {
 		return null;
 	}
 	// `    > ~~~`: indented that far, the `>` itself is code text (#704).
@@ -1266,7 +1272,7 @@ function* scanFences(
 		}
 		// Inside either kind of comment, fence markers are hidden text.
 		if (!state.comment && !state.obsidian) {
-			const open = parseOpenFence(lines, i);
+			const open = parseOpenFence(lines, i, opaque);
 			if (open) {
 				const { closeLine, end } = findClose(lines, i, open);
 				yield { openLine: i, open, closeLine, end };
@@ -1339,7 +1345,7 @@ function* scanFences(
 				((prevBlank || prevCode || startsAfterBlock(lines, i)) &&
 					(hasCodeIndentAfterQuote(lines, i) ||
 						(depth === 0
-							? isUnquotedIndentedCode(lines, i)
+							? isUnquotedIndentedCode(lines, i, opaque)
 							: isQuotedIndentedCode(lines, i, depth))));
 			prevBlank = false;
 			prevCode = indentedCode;
@@ -1384,7 +1390,7 @@ function* scanFences(
 				const next = lines[k] ?? "";
 				// A blank line or a fence opener ends the paragraph; backticks in
 				// the fence body are code, not a span closer.
-				if (next.trim() === "" || parseOpenFence(lines, k) !== null) {
+				if (next.trim() === "" || parseOpenFence(lines, k, opaque) !== null) {
 					return false;
 				}
 				if (findBacktickRun(next, n, 0) !== -1) return true;
