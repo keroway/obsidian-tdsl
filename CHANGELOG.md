@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — a fence whose opening line alternates quotes and lists (`- > - > ~~~tdsl`) is now recognized, so formatting, lint fixes and highlighting find it and no longer treat a `~~~tdsl` example inside another language's block of that shape as a block ([#706](https://github.com/keroway/obsidian-tdsl/issues/706))
 - **Editor** — a line holding only non-breaking spaces (U+00A0) no longer ends a block-level HTML block such as `<div>`, so a `~~~tdsl` example inside it is no longer treated as a block by formatting, lint fixes and highlighting ([#705](https://github.com/keroway/obsidian-tdsl/issues/705))
 - **Editor** — a `>` indented 4+ columns outside a list is code text, so a `~~~tdsl` example written after it is no longer treated as a block by formatting, lint fixes and highlighting ([#704](https://github.com/keroway/obsidian-tdsl/issues/704))
 - **Settings** — settings changed outside Obsidian (for example by a sync service) are now reloaded, and open previews and the settings tab are updated, so a later change no longer writes the old settings back over them ([#700](https://github.com/keroway/obsidian-tdsl/issues/700))

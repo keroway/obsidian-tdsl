@@ -2049,3 +2049,68 @@ describe("line outside a child list inside a quote ends the fence (#660)", () =>
 		expect(listTdslFenceRanges(block)).toEqual([]);
 	});
 });
+
+describe("quotes and lists alternating on the open line (#706)", () => {
+	it.each([
+		[["- > - > ~~~tdsl", "  >   > timeline {}", "  >   > ~~~"], "  >   > "],
+		[
+			["> - > - > ```tdsl", ">   >   > timeline {}", ">   >   > ```"],
+			">   >   > ",
+		],
+		[
+			["- > - > - ~~~tdsl", "  >   >   timeline {}", "  >   >   ~~~"],
+			"  >   >   ",
+		],
+	])("finds the tdsl block: %j", (lines, prefix) => {
+		const range = { openLine: 0, closeLine: 2, prefix };
+		expect(listTdslFenceRanges(lines)).toEqual([range]);
+		expect(findTdslFenceAtCursor(lines, 1)).toEqual({
+			status: "found",
+			range,
+		});
+	});
+
+	it("treats a tdsl fence inside another language's block as its body", () => {
+		const lines = [
+			"- > - > ~~~js",
+			"  >   > ~~~tdsl",
+			"  >   > timeline {}",
+			"  >   > ~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 2)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it.each([
+		"  >   outer quote only",
+		"  > - short of the inner list",
+		"outside",
+		"",
+	])("ends an unclosed block at a line leaving a container: %j", (leaving) => {
+		const lines = [
+			"- > - > ~~~js",
+			"  >   > body",
+			leaving,
+			"~~~tdsl",
+			"timeline {}",
+			"~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 3, closeLine: 5 },
+		]);
+	});
+
+	it("does not close on a marker indented 4+ columns in the container", () => {
+		const lines = [
+			"- > - > ~~~tdsl",
+			"  >   >     ~~~",
+			"  >   > timeline {}",
+			"  >   > ~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 0, closeLine: 3 },
+		]);
+	});
+});
