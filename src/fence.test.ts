@@ -2154,6 +2154,45 @@ describe("fence after a list continuation line (#710)", () => {
 		expect(listTdslFenceRanges(lines)).toEqual([]);
 	});
 
+	it.each([
+		[["- item", "lazy", "", "    ~~~tdsl", "    ~~~"], 3],
+		[["- a", "  - b", "  lazy", "", "      ~~~tdsl", "      ~~~"], 4],
+	])("passes over a lazy continuation line: %j", (lines, openLine) => {
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine, closeLine: openLine + 1 },
+		]);
+	});
+
+	it.each(["", "> "])(
+		"ends the item at a shallow paragraph or heading (quote %j)",
+		(quote) => {
+			for (const body of [
+				["- item", "", " para", " para2", ""],
+				["- item", " # Heading", ""],
+				["123. item", "  continuation", ""],
+			]) {
+				const lines = [...body, "    ~~~tdsl", "    ~~~"].map(
+					(line) => `${quote}${line}`,
+				);
+				expect(listTdslFenceRanges(lines)).toEqual([]);
+			}
+		},
+	);
+
+	it("leaves a fence short of the content column outside the item", () => {
+		const lines = [
+			"123. item",
+			"  continuation",
+			"",
+			"   ~~~tdsl",
+			"body",
+			"~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 3, closeLine: 5 },
+		]);
+	});
+
 	it("falls back to the outer item when the inner one has ended", () => {
 		const lines = ["- a", "  - b", "", "  para", "", "    ~~~tdsl", "    ~~~"];
 		expect(listTdslFenceRanges(lines)).toMatchObject([
