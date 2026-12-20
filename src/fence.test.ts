@@ -2200,3 +2200,32 @@ describe("fence after a list continuation line (#710)", () => {
 		]);
 	});
 });
+
+describe("code indent after an outer quote (#711)", () => {
+	it.each([
+		[["- >     ~~~tdsl", "  >     body", "  >     ~~~"]],
+		[[">     > ~~~tdsl", ">     > body", ">     > ~~~"]],
+		[["> - >     ~~~tdsl", ">   >     body", ">   >     ~~~"]],
+		[["- >     > ~~~tdsl", "  >     > body", "  >     > ~~~"]],
+		[["- >\t    ~~~tdsl", "  >\t    body", "  >\t    ~~~"]],
+	])("is not a tdsl block: %j", (lines) => {
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 1)).toEqual({
+			status: "not-in-block",
+		});
+		expect(isInsideCodeBlock(lines, 0, 8)).toBe(true);
+	});
+
+	it.each([
+		[["- >    ~~~tdsl", "  >    body", "  >    ~~~"], 0],
+		[[">    > ~~~tdsl", ">    > body", ">    > ~~~"], 0],
+		[["> - item", ">     > ~~~tdsl", ">     > body", ">     > ~~~"], 1],
+	])("keeps the block: %j", (lines, openLine) => {
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine, closeLine: openLine + 2 },
+		]);
+		expect(findTdslFenceAtCursor(lines, openLine + 1)).toMatchObject({
+			status: "found",
+		});
+	});
+});

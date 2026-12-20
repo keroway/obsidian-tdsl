@@ -353,6 +353,45 @@ function isQuotedIndentedCode(
 	return column === 0 || indent - column >= 4;
 }
 
+/** The quote and list markers opening a line, with the whitespace around them. */
+const CONTAINER_HEAD_RE =
+	/^[ \t]*(?:(?:>|(?:[-*+]|\d{1,9}[.)])(?=[ \t]))[ \t]*)*/;
+
+/**
+ * Whether the text after any `>` on the line at `index` is indented 4+ columns
+ * past the one optional space, which makes it indented code (#711). Containers
+ * are checked outermost first. Such indent can still be the continuation of a
+ * quoted list item, unless that quote was opened after a list marker on this
+ * line and so has no earlier content.
+ */
+function hasCodeIndentAfterQuote(
+	lines: readonly string[],
+	index: number,
+): boolean {
+	const line = lines[index] ?? "";
+	const head = CONTAINER_HEAD_RE.exec(line)?.[0] ?? "";
+	let depth = 0;
+	let afterList = false;
+	for (const m of head.matchAll(/>|[^ \t>]+/g)) {
+		if (m[0] !== ">") {
+			afterList = true;
+			continue;
+		}
+		depth++;
+		const end = m.index + 1;
+		const gap = /^[ \t]*/.exec(line.slice(end))?.[0] ?? "";
+		const indent =
+			textColumns(line.slice(0, end + gap.length)) -
+			textColumns(line.slice(0, end)) -
+			1;
+		if (indent < 4) continue;
+		if (afterList) return true;
+		const column = enclosingListColumn(lines, index, indent, depth);
+		if (column === 0 || indent - column >= 4) return true;
+	}
+	return false;
+}
+
 /**
  * Parses the line at `index` as a fence *opener*. An unquoted line indented 4+
  * columns outside any list item is an indented code block (CommonMark), so a
@@ -364,6 +403,8 @@ function parseOpenFence(lines: readonly string[], index: number): Fence | null {
 	if (!open) return null;
 	// `-     ~~~`: the item starts with indented code, not a fence (#596).
 	if (NESTED_LIST_CODE_RE.test(line)) return null;
+	// `- >     ~~~` / `>     > ~~~`: code starts at an outer container (#711).
+	if (hasCodeIndentAfterQuote(lines, index)) return null;
 	const depth = quoteDepth(line);
 	if (depth === 0 && isUnquotedIndentedCode(lines, index)) {
 		return null;
@@ -1280,9 +1321,10 @@ function* scanFences(
 				listCode !== null ||
 				continuesListCode ||
 				((prevBlank || prevCode || startsAfterBlock(lines, i)) &&
-					(depth === 0
-						? isUnquotedIndentedCode(lines, i)
-						: isQuotedIndentedCode(lines, i, depth)));
+					(hasCodeIndentAfterQuote(lines, i) ||
+						(depth === 0
+							? isUnquotedIndentedCode(lines, i)
+							: isQuotedIndentedCode(lines, i, depth))));
 			prevBlank = false;
 			prevCode = indentedCode;
 			// An ATX heading is a complete block, not paragraph text (#583); so are
