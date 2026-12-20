@@ -242,31 +242,18 @@ function columnsAfterQuotes(line: string, depth: number): number {
 	return Math.max(0, textColumns(quotes + gap) - textColumns(quotes) - 1);
 }
 
-/**
- * Whether the fence at `openLine` (indented `indent` columns, unquoted) sits in
- * a list item: the nearest earlier non-blank line indented less than the fence
- * must be a list item marker line.
- */
-function inListItem(
-	lines: readonly string[],
-	openLine: number,
-	indent: number,
-): boolean {
-	for (let k = openLine - 1; k >= 0; k--) {
-		const line = lines[k] ?? "";
-		if (line.trim() === "") continue;
-		if (leadingColumns(line) < indent) {
-			return LIST_MARKER_RE.test(line);
-		}
-	}
-	return false;
-}
+/** A line that cannot lazily continue a paragraph: heading, fence or quote. */
+const INTERRUPTS_PARAGRAPH_RE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|```|~~~|>)/;
 
 /**
- * Content column of the list item enclosing a line indented `indent` columns
- * (the nearest earlier non-blank line indented less must be its marker line),
- * or 0 when no item encloses it. Lines in `opaque` are literal text (code or
- * HTML block bodies), so a list marker there opens no item.
+ * Content column of the list item enclosing a line indented `indent` columns,
+ * or 0 when no item encloses it. The line has to reach that column. The search
+ * passes over the item's lazy and indented continuation lines (#710); a line
+ * after a blank line, or one that interrupts a paragraph, keeps an item open
+ * only when indented to the content column. With `depth`, columns are measured
+ * after the `>` markers and the search stops where the quote ends. Lines in
+ * `opaque` are literal text (code or HTML block bodies), so a list marker there
+ * opens no item.
  */
 function enclosingListColumn(
 	lines: readonly string[],
@@ -275,18 +262,33 @@ function enclosingListColumn(
 	depth = 0,
 	opaque?: ReadonlySet<number>,
 ): number {
-	for (let k = index - 1; k >= 0; k--) {
-		const raw = lines[k] ?? "";
+	const textAt = (k: number): string =>
+		depth > 0 ? stripQuotes(lines[k] ?? "") : (lines[k] ?? "");
+	// An enclosing item's marker is indented less than `limit`; its content
+	// column is at most `maxColumn`, and never below 2 (`- `).
+	let limit = indent;
+	let maxColumn = indent;
+	for (let k = index - 1; k >= 0 && limit > 0 && maxColumn >= 2; k--) {
 		// Inside a blockquote the search stops where the quote ends.
-		if (depth > 0 && quoteDepth(raw) < depth) return 0;
-		const line = depth > 0 ? stripQuotes(raw) : raw;
+		if (depth > 0 && quoteDepth(lines[k] ?? "") < depth) return 0;
+		const line = textAt(k);
 		if (line.trim() === "" || opaque?.has(k)) continue;
-		if (leadingColumns(line) < indent) {
-			// `- - item`: the innermost item's content column counts (#525).
-			const column = listContentColumn(line);
-			if (column !== null) return column;
-			// A bare marker (`-` alone): content starts one column after it.
-			return LIST_MARKER_RE.test(line) ? textColumns(line.trimEnd()) + 1 : 0;
+		const width = leadingColumns(line);
+		// Too deep to be an enclosing marker or to lower `maxColumn`.
+		if (width >= limit && width >= maxColumn) continue;
+		if (LIST_MARKER_RE.test(line) && !THEMATIC_BREAK_RE.test(line)) {
+			if (width >= limit) continue;
+			// `- - item`: the innermost item's content column counts (#525). A bare
+			// marker (`-` alone): content starts one column after it.
+			const column = listContentColumn(line) ?? textColumns(line.trimEnd()) + 1;
+			if (column <= maxColumn) return column;
+			limit = width;
+		} else if (
+			(k > 0 && BLANK_LINE_RE.test(textAt(k - 1))) ||
+			INTERRUPTS_PARAGRAPH_RE.test(line) ||
+			THEMATIC_BREAK_RE.test(line)
+		) {
+			maxColumn = Math.min(maxColumn, width);
 		}
 	}
 	return 0;
@@ -306,8 +308,7 @@ function isUnquotedIndentedCode(
 
 /**
  * Whether the `>` opening the line at `index` is code text: indented 4+ columns
- * past any enclosing list item (#704). Unlike `enclosingListColumn`, the search
- * continues past the item's continuation lines (`  > paragraph`).
+ * past any enclosing list item (#704).
  */
 function isQuoteMarkerInCode(lines: readonly string[], index: number): boolean {
 	const indent = leadingColumns(lines[index] ?? "");
@@ -328,8 +329,8 @@ function isQuoteMarkerInCode(lines: readonly string[], index: number): boolean {
 /**
  * For a quoted line without a list marker, the content column (measured after
  * the `>` markers) of the enclosing quoted list item, or 0 when no item
- * encloses it. The search stops at a line that leaves the blockquote. The
- * column is the item's body start, not the line's own indent (#539).
+ * encloses it. The column is the item's body start, not the line's own indent
+ * (#539).
  */
 function quotedContinuationIndent(
 	lines: readonly string[],
@@ -337,17 +338,7 @@ function quotedContinuationIndent(
 	depth: number,
 ): number {
 	const indent = leadingColumns(stripQuotes(lines[openLine] ?? ""));
-	for (let k = openLine - 1; k >= 0; k--) {
-		const line = lines[k] ?? "";
-		if (quoteDepth(line) < depth) return 0;
-		const text = stripQuotes(line);
-		if (text.trim() === "") continue;
-		if (leadingColumns(text) < indent) {
-			if (!LIST_MARKER_RE.test(text)) return 0;
-			return listContentColumn(text) ?? textColumns(text.trimEnd()) + 1;
-		}
-	}
-	return 0;
+	return enclosingListColumn(lines, openLine, indent, depth);
 }
 
 /** Whether a quoted line is an indented code line (4+ columns past its quoted list item, #489 / #539). */
@@ -499,7 +490,7 @@ function findClose(
 	const inList =
 		depth === 0 &&
 		!open.quoteAfterList &&
-		(open.listMarker || inListItem(lines, openLine, fenceIndent));
+		(open.listMarker || enclosingListColumn(lines, openLine, fenceIndent) > 0);
 	// A fence with no marker of its own may be indented past the item's content
 	// column (`- item` / `    ~~~tdsl` / `  body`, #525); the item bounds the
 	// block at its content column, not at the fence's extra indent.
@@ -915,8 +906,12 @@ function htmlBlockText(
 	}
 	const indent = leadingColumns(text);
 	// A content column is at least 2 (`- `). The backward search is quadratic on
-	// long items, so under 4 columns it runs only for lines that can open HTML.
-	if (indent >= 4 || (indent >= 2 && text.trimStart().startsWith("<"))) {
+	// long items, so it runs only for lines where the result matters: HTML or a
+	// comment opener, and from 4 columns also a heading or thematic break.
+	if (
+		(indent >= 2 && text.trimStart().startsWith("<")) ||
+		(indent >= 4 && (text.includes("<") || /^[ \t]*[#*_-]/.test(text)))
+	) {
 		const column = enclosingListColumn(lines, index, indent, depth, opaque);
 		// Under 4 columns, a line short of the content column is outside the item
 		// (#681).
@@ -1267,7 +1262,9 @@ function* scanFences(
 			// (#502).
 			// A `>` indented 4+ columns outside a list is code text, not a quote.
 			const depth =
-				leadingColumns(line) >= 4 && isUnquotedIndentedCode(lines, i)
+				quoteDepth(line) > 0 &&
+				leadingColumns(line) >= 4 &&
+				isUnquotedIndentedCode(lines, i)
 					? 0
 					: quoteDepth(line);
 			const continuesListCode =
