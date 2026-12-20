@@ -36,10 +36,16 @@ export type TdslFenceResult =
 // A blockquote may follow the list marker (`- > ~~~tdsl`): the item then
 // starts with a quote that holds the fence (#520).
 //
-// Capture groups: 1 = nesting prefix, 2 = list marker (optional), 3 = quote
-// markers after the list marker (optional), 4 = fence marker, 5 = info string.
+// Quotes and list markers may keep alternating (`- > - > ~~~tdsl`, #706).
+//
+// Capture groups: 1 = nesting prefix, 2 = list marker (optional), 3 = quote and
+// list markers after the first list marker (optional), 4 = fence marker,
+// 5 = info string.
 const FENCE_RE =
-	/^([ \t]*(?:>[ \t]*)*)((?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+)?((?:>[ \t]*)*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(`{3,}|~{3,})[ \t]*(.*)$/;
+	/^([ \t]*(?:>[ \t]*)*)((?:(?:[-*+]|\d{1,9}[.)])[ \t]+)+)?((?:>[ \t]*|(?:[-*+]|\d{1,9}[.)])[ \t]+)*)(`{3,}|~{3,})[ \t]*(.*)$/;
+
+/** Group 3 shapes `findClose` handles itself: quotes, then list markers. */
+const QUOTES_THEN_LISTS_RE = /^(?:>[ \t]*)*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*$/;
 
 interface Fence {
 	/**
@@ -51,6 +57,8 @@ interface Fence {
 	listMarker: boolean;
 	/** A blockquote follows the list marker (`- > ~~~`); the quote holds the fence. */
 	quoteAfterList: boolean;
+	/** A quote follows a list that follows a quote (`- > - > ~~~`, #706). */
+	alternating: boolean;
 	/** "`" or "~" — open and close must use the same character. */
 	char: string;
 	/** Number of marker characters; a close fence needs at least as many. */
@@ -110,6 +118,7 @@ function parseFence(line: string): Fence | null {
 			afterQuotes,
 		listMarker: listMarker !== "",
 		quoteAfterList: afterQuotes !== "",
+		alternating: !QUOTES_THEN_LISTS_RE.test(m[3] ?? ""),
 		char: marker[0] ?? "",
 		length: marker.length,
 		info,
@@ -381,6 +390,86 @@ function parseOpenFence(lines: readonly string[], index: number): Fence | null {
 	return open;
 }
 
+/** A blockquote, or a list item whose content starts `width` columns in. */
+type Container = { quote: true } | { quote: false; width: number };
+
+/** Replaces tabs with the spaces they cover (tab stops of 4, as `textColumns`). */
+function expandTabs(line: string): string {
+	let out = "";
+	for (const ch of line) {
+		out += ch === "\t" ? " ".repeat(4 - (out.length % 4)) : ch;
+	}
+	return out;
+}
+
+const CONTAINER_QUOTE_RE = /^ {0,3}> ?/;
+const CONTAINER_LIST_RE = /^ *(?:[-*+]|\d{1,9}[.)]) +/;
+
+/** The containers opened on a fence's open line, outermost first. */
+function openContainers(line: string): Container[] {
+	const containers: Container[] = [];
+	let rest = expandTabs(line);
+	for (;;) {
+		const quote = CONTAINER_QUOTE_RE.exec(rest)?.[0];
+		const head = quote ?? CONTAINER_LIST_RE.exec(rest)?.[0];
+		if (head === undefined) return containers;
+		containers.push(
+			quote === undefined
+				? { quote: false, width: head.length }
+				: { quote: true },
+		);
+		rest = rest.slice(head.length);
+	}
+}
+
+/**
+ * The text of `line` inside all `containers`, or null when the line leaves one.
+ * A blank line stays in a list item but not in a blockquote.
+ */
+function insideContainers(
+	line: string,
+	containers: readonly Container[],
+): string | null {
+	let rest = expandTabs(line);
+	for (const container of containers) {
+		if (container.quote) {
+			const quote = CONTAINER_QUOTE_RE.exec(rest)?.[0];
+			if (quote === undefined) return null;
+			rest = rest.slice(quote.length);
+		} else if (!BLANK_LINE_RE.test(rest)) {
+			if (leadingColumns(rest) < container.width) return null;
+			rest = rest.slice(container.width);
+		}
+	}
+	return rest;
+}
+
+/**
+ * `findClose` for alternating quotes and lists: every line is matched against
+ * each container in turn (#706).
+ */
+function findAlternatingClose(
+	lines: readonly string[],
+	openLine: number,
+	open: Fence,
+): { closeLine: number; end: number } {
+	const containers = openContainers(lines[openLine] ?? "");
+	for (let j = openLine + 1; j < lines.length; j++) {
+		const text = insideContainers(lines[j] ?? "", containers);
+		if (text === null) return { closeLine: -1, end: j };
+		const candidate = parseFence(text);
+		if (
+			candidate?.bare &&
+			candidate.char === open.char &&
+			candidate.length >= open.length &&
+			/^ {0,3}[`~]/.test(text)
+		) {
+			return { closeLine: j, end: j + 1 };
+		}
+	}
+	return { closeLine: -1, end: lines.length };
+}
+
 /**
  * Scans forward from the open fence at `openLine` for its close fence.
  *
@@ -396,6 +485,7 @@ function findClose(
 	openLine: number,
 	open: Fence,
 ): { closeLine: number; end: number } {
+	if (open.alternating) return findAlternatingClose(lines, openLine, open);
 	const depth = quoteDepth(lines[openLine] ?? "");
 	// An unquoted fence indented 2+ columns is taken to sit in a list item
 	// (`- ` / `1. ` content): the first non-blank line indented less than the
