@@ -265,6 +265,15 @@ Every rendered timeline shows a toolbar (`role="toolbar"`) with these actions:
 Pan/zoom (wheel-zoom, drag-pan) is enabled by default and can be turned off in
 the settings tab; it composes with `//! scale: fit` and horizontal scrolling.
 
+### Large diagrams
+
+A `tdsl` block with more than 500 items (an estimated count of `span` / `event` /
+`event_range`) is not rendered automatically, because rendering it may briefly
+block the UI. It shows a notice and a `Render diagram` button instead; the
+timeline and its toolbar appear after you press the button. The choice is not
+saved: reopening the note asks again. If you print while the notice is showing,
+the timeline is not printed, and the page says so.
+
 ### Full example
 
 ```tdsl
