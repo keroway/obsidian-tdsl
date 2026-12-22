@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — a `~~~tdsl` example inside `<pre>` or `<div>` opened behind a list marker, a quote and a child list marker (`- > - <pre>`) is no longer treated as a block by formatting, lint fixes and highlighting ([#718](https://github.com/keroway/obsidian-tdsl/issues/718))
+- **Editor** — an HTML comment opened in a quote behind a list marker (`- > <!--`) is no longer closed by continuation lines that stay inside the list item, so a `~~~tdsl` example inside it is no longer treated as a block by formatting, lint fixes and highlighting ([#717](https://github.com/keroway/obsidian-tdsl/issues/717))
+- **Editor** — a list marker inside a `<pre>` body no longer counts as a list item, so an indented `~~~tdsl` example after the closing tag is no longer treated as a block by formatting, lint fixes and highlighting ([#716](https://github.com/keroway/obsidian-tdsl/issues/716))
 - **Editor** — the 5-column gap after a list marker that makes the rest indented code is now measured in columns, so a `~~~tdsl` example written with a tab after the marker is no longer treated as a block by formatting, lint fixes and highlighting ([#712](https://github.com/keroway/obsidian-tdsl/issues/712))
 - **Editor** — a `~~~tdsl` example indented 4+ columns after an outer quote marker (`- >     ~~~tdsl`, `>     > ~~~tdsl`) is indented code, so formatting, lint fixes and highlighting no longer treat it as a block ([#711](https://github.com/keroway/obsidian-tdsl/issues/711))
 - **Editor** — an indented `~~~tdsl` block that follows a list item's continuation line is now recognized, so formatting, lint fixes and highlighting find it ([#710](https://github.com/keroway/obsidian-tdsl/issues/710))
