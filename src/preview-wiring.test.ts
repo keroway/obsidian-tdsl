@@ -1,0 +1,279 @@
+// @vitest-environment happy-dom
+import { transformSync } from "esbuild";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import mainSource from "./main.ts?raw";
+import { renderCacheKey, SvgLruCache } from "./render-cache";
+import { applyRootAccessibility } from "./svg-accessibility";
+import {
+	attachUnknownLaneLines,
+	collectIgnoredDirectives,
+	DEFAULT_SETTINGS,
+	diagnosticParts,
+	exceedsLargeDiagramThreshold,
+	extractTimelineTitle,
+	filterErrors,
+	filterInfos,
+	filterWarnings,
+	LARGE_DIAGRAM_ITEM_THRESHOLD,
+	lintIssueParts,
+	parseDiagnostics,
+	parseLintIssues,
+	parseRenderDirectives,
+	resolveEditorColumn,
+	resolveEditorLine,
+	resolveRenderOptions,
+	SYNTAX_REFERENCE_URL,
+	splitWikidataNotices,
+} from "./utils";
+
+type ElOptions = {
+	cls?: string;
+	text?: string;
+	attr?: Record<string, string>;
+};
+
+/** The subset of Obsidian's HTMLElement helpers that `TdslPreview` calls. */
+const domHelpers = {
+	createEl(this: HTMLElement, tag: string, o: ElOptions = {}) {
+		const el = this.ownerDocument.createElement(tag);
+		if (o.cls) el.className = o.cls;
+		if (o.text) el.textContent = o.text;
+		for (const [k, v] of Object.entries(o.attr ?? {})) el.setAttribute(k, v);
+		this.appendChild(el);
+		return el;
+	},
+	createDiv(this: HTMLElement & { createEl: CreateEl }, o?: ElOptions) {
+		return this.createEl("div", o);
+	},
+	createSpan(this: HTMLElement & { createEl: CreateEl }, o?: ElOptions) {
+		return this.createEl("span", o);
+	},
+	addClass(this: HTMLElement, cls: string) {
+		this.classList.add(cls);
+	},
+	empty(this: HTMLElement) {
+		this.replaceChildren();
+	},
+};
+type CreateEl = (tag: string, o?: ElOptions) => HTMLElement;
+
+beforeAll(() => {
+	Object.assign(HTMLElement.prototype, domHelpers);
+});
+afterAll(() => {
+	for (const name of Object.keys(domHelpers)) {
+		delete (HTMLElement.prototype as unknown as Record<string, unknown>)[name];
+	}
+});
+beforeEach(() => {
+	document.body.replaceChildren();
+});
+
+const SMALL = [
+	'timeline "T" { unit year; range 0..100; }',
+	'lane "Main" as main',
+	'span main 10..50 "X" {};',
+].join("\n");
+
+const LARGE = [
+	'timeline "T" { unit year; range 0..100; }',
+	'lane "Main" as main',
+	...Array.from(
+		{ length: LARGE_DIAGRAM_ITEM_THRESHOLD + 1 },
+		() => 'span main 10..50 "X" {};',
+	),
+].join("\n");
+
+const LINT_ISSUE = {
+	code: "start_gt_end",
+	severity: "warning",
+	line: 3,
+	message: "start is after end",
+	fixable: false,
+};
+
+/** Builds the real `TdslPreview` from main.ts with a manually driven idle queue. */
+function setup(
+	source: string,
+	lintSource: () => string = () => JSON.stringify([LINT_ISSUE]),
+	checkSource: () => string = () => "[]",
+) {
+	const { code } = transformSync(
+		`${mainSource.slice(
+			mainSource.indexOf("class TdslPreview"),
+			mainSource.indexOf("function renderSvg("),
+		)}\nreturn TdslPreview;`,
+		{ loader: "ts", target: "es2022" },
+	);
+	const log = {
+		renders: 0,
+		cursor: [] as { line: number; ch: number }[],
+	};
+	const idle = new Set<() => void>();
+	class MarkdownView {}
+	const deps = {
+		MarkdownRenderChild: class {
+			containerEl: HTMLElement;
+			constructor(containerEl: HTMLElement) {
+				this.containerEl = containerEl;
+			}
+		},
+		MarkdownView,
+		exceedsLargeDiagramThreshold,
+		resolveRenderOptions,
+		parseRenderDirectives,
+		renderCacheKey,
+		svgRenderCache: new SvgLruCache(),
+		ensureWasm: async () => {},
+		check_source: checkSource,
+		SYNTAX_REFERENCE_URL,
+		parseDiagnostics,
+		attachUnknownLaneLines,
+		filterErrors,
+		lint_source: lintSource,
+		renderSvg: () => {
+			log.renders++;
+			return '<svg xmlns="http://www.w3.org/2000/svg" class="tdsl-root"/>';
+		},
+		applyRootAccessibility,
+		extractTimelineTitle,
+		addItemTooltips: () => () => {},
+		splitWikidataNotices,
+		filterInfos,
+		collectIgnoredDirectives,
+		filterWarnings,
+		idleScheduler: {
+			schedule: (task: () => void) => {
+				idle.add(task);
+				return () => idle.delete(task);
+			},
+		},
+		parseLintIssues,
+		lintIssueParts,
+		diagnosticParts,
+		resolveEditorLine,
+		resolveEditorColumn,
+	};
+	const TdslPreview = new Function(...Object.keys(deps), code)(
+		...Object.values(deps),
+	);
+
+	const view = Object.assign(new MarkdownView(), {
+		file: { path: "Note.md" },
+		editor: {
+			// The fence opens on note line 4, so body line 3 is note line 7.
+			getLine: (line: number) => `> ${source.split("\n")[line - 5]}`,
+			setCursor: (pos: { line: number; ch: number }) => log.cursor.push(pos),
+			scrollIntoView: () => {},
+			focus: () => {},
+		},
+	});
+	const container = document.body.appendChild(document.createElement("div"));
+	const preview = new TdslPreview(
+		container,
+		source,
+		{ ...DEFAULT_SETTINGS, panZoom: false },
+		{ workspace: { getActiveViewOfType: () => view } },
+		{ sourcePath: "Note.md", getSectionInfo: () => ({ lineStart: 4 }) },
+	);
+	const runIdle = () => {
+		for (const task of [...idle]) {
+			idle.delete(task);
+			task();
+		}
+	};
+	return { preview, container, log, idle, runIdle };
+}
+
+const svgIn = (el: Element) => el.querySelector("svg.tdsl-root");
+
+describe("large diagram guard wiring (#735)", () => {
+	it("renders a small diagram immediately", async () => {
+		const { preview, container, log } = setup(SMALL);
+		await preview.onload();
+
+		expect(log.renders).toBe(1);
+		expect(svgIn(container)).not.toBeNull();
+		expect(container.querySelector(".tdsl-large-guard-button")).toBeNull();
+	});
+
+	it("holds a large diagram back until the button is clicked", async () => {
+		const { preview, container, log } = setup(LARGE);
+		await preview.onload();
+
+		expect(log.renders).toBe(0);
+		expect(svgIn(container)).toBeNull();
+		const button = container.querySelector<HTMLButtonElement>(
+			".tdsl-large-guard-button",
+		);
+		expect(button?.textContent).toBe("Render diagram");
+
+		button?.click();
+		await expect.poll(() => svgIn(container)).not.toBeNull();
+		expect(log.renders).toBe(1);
+		expect(container.querySelector(".tdsl-large-guard")).toBeNull();
+	});
+});
+
+describe("lint banner wiring (#735)", () => {
+	it("shows lint issues only once the idle task runs", async () => {
+		const { preview, container, runIdle } = setup(SMALL);
+		await preview.onload();
+		expect(container.querySelector(".tdsl-lint-banner")).toBeNull();
+
+		runIdle();
+		expect(container.querySelector(".tdsl-lint-banner")?.textContent).toBe(
+			"⚠ [start_gt_end] Line 3: start is after end",
+		);
+	});
+
+	it("reports a lint_source failure and keeps the diagram (#209)", async () => {
+		const { preview, container, runIdle } = setup(SMALL, () => {
+			throw new Error("boom");
+		});
+		await preview.onload();
+		runIdle();
+
+		expect(container.querySelector(".tdsl-lint-banner")?.textContent).toContain(
+			"Could not check lint issues: Error: boom",
+		);
+		expect(svgIn(container)).not.toBeNull();
+	});
+
+	it("cancels the pending idle task on unload", async () => {
+		const { preview, idle } = setup(SMALL);
+		await preview.onload();
+		expect(idle.size).toBe(1);
+
+		preview.onunload();
+		expect(idle.size).toBe(0);
+	});
+
+	it.each([
+		["click", new MouseEvent("click")],
+		["Enter", new KeyboardEvent("keydown", { key: "Enter" })],
+		["Space", new KeyboardEvent("keydown", { key: " " })],
+	])("moves the cursor from a lint row on %s (#566)", async (_, event) => {
+		const { preview, container, log, runIdle } = setup(SMALL);
+		await preview.onload();
+		runIdle();
+
+		container.querySelector(".tdsl-line-link")?.dispatchEvent(event);
+		// Lint issues carry no column, so the cursor lands at column 0.
+		expect(log.cursor).toEqual([{ line: 7, ch: 0 }]);
+	});
+
+	it("moves the cursor to the line and column of a compile error (#566)", async () => {
+		const error = { severity: "error", line: 3, col: 6, message: "bad" };
+		const { preview, container, log } = setup(SMALL, undefined, () =>
+			JSON.stringify([error]),
+		);
+		await preview.onload();
+
+		container
+			.querySelector(".tdsl-line-link")
+			?.dispatchEvent(new MouseEvent("click"));
+		// Column 6 of the body line, shifted by the "> " prefix in the note.
+		expect(log.cursor).toEqual([{ line: 7, ch: 7 }]);
+	});
+});
