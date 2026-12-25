@@ -130,6 +130,13 @@
 	touch-action: none;
 }
 
+/* The pannable SVG is focusable for its keyboard controls (#752); inset so the
+ * scrolling container does not clip the ring. */
+.tdsl-pannable svg:focus-visible {
+	outline: 2px solid var(--interactive-accent);
+	outline-offset: -2px;
+}
+
 /* Set on .tdsl-preview while a drag-pan is in progress (main.ts setupPanZoom).
  * Suppresses the container's own horizontal scrollbar drag so it doesn't fight
  * the viewBox-based pan, and shows a grabbing cursor for the duration. */

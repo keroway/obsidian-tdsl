@@ -203,3 +203,54 @@ describe("inline preview pan/zoom wiring (#750)", () => {
 		expect(svg.getAttribute("viewBox")).toBe("150 75 400 200");
 	});
 });
+
+describe("inline preview keyboard pan/zoom (#752)", () => {
+	const press = (
+		target: Element,
+		key: string,
+		init: KeyboardEventInit = {},
+	) => {
+		const ev = new KeyboardEvent("keydown", {
+			key,
+			bubbles: true,
+			cancelable: true,
+			...init,
+		});
+		target.dispatchEvent(ev);
+		return ev;
+	};
+
+	it("focuses the SVG and applies keys to its viewBox", async () => {
+		const { svg } = await renderInline(true);
+
+		expect(svg.getAttribute("tabindex")).toBe("0");
+		expect(press(svg, "ArrowRight").defaultPrevented).toBe(true);
+		expect(svg.getAttribute("viewBox")).toBe("240 100 400 200");
+		press(svg, "0");
+		expect(svg.getAttribute("viewBox")).toBe("0 0 800 400");
+	});
+
+	it("leaves unhandled keys, limits, shortcuts and item keys alone", async () => {
+		const { svg } = await renderInline(true);
+		const item = svg.appendChild(
+			document.createElementNS("http://www.w3.org/2000/svg", "g"),
+		);
+
+		expect(press(svg, "a").defaultPrevented).toBe(false);
+		expect(press(svg, "-", { ctrlKey: true }).defaultPrevented).toBe(false);
+		expect(press(svg, "+", { metaKey: true }).defaultPrevented).toBe(false);
+		expect(press(item, "ArrowRight").defaultPrevented).toBe(false);
+		expect(svg.getAttribute("viewBox")).toBe("200 100 400 200");
+
+		press(svg, "0");
+		expect(press(svg, "ArrowDown").defaultPrevented).toBe(false);
+	});
+
+	it("does nothing when pan/zoom is disabled", async () => {
+		const { svg } = await renderInline(false);
+
+		expect(svg.hasAttribute("tabindex")).toBe(false);
+		expect(press(svg, "ArrowRight").defaultPrevented).toBe(false);
+		expect(svg.getAttribute("viewBox")).toBe("200 100 400 200");
+	});
+});

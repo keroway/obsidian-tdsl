@@ -120,7 +120,10 @@ import mainSource from "./main.ts?raw";
 // Raised by 31 (issue #700): onExternalSettingsChange() reloads data.json and the
 // settings tab gained refresh(). It cannot be extracted — both need the live
 // Plugin/tab instances (loadData, pending debounces, display()).
-const MAIN_TS_LINE_BUDGET = 1405;
+// Raised by 12 (issue #752): setupPanZoom() makes the SVG focusable and wires
+// keydown. The key-to-viewBox rule lives in pan-zoom.ts; what remains is the
+// import and the listener that closes over setupPanZoom()'s viewBox state.
+const MAIN_TS_LINE_BUDGET = 1417;
 
 describe("src/main.ts size budget", () => {
 	const lineCount = mainSource.split("\n").length - 1;

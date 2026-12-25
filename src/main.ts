@@ -40,6 +40,7 @@ import {
 	parseViewBox,
 	resetViewBox,
 	type ViewBox,
+	viewBoxForKey,
 	viewBoxPointFromClient,
 	zoomViewBox,
 } from "./pan-zoom";
@@ -906,6 +907,17 @@ function setupPanZoom(wrapper: HTMLElement, svg: SVGSVGElement): void {
 
 	svg.addEventListener("dblclick", () => {
 		apply(resetViewBox(original));
+	});
+
+	// Keys act only while the diagram itself has focus: on a focused item they
+	// stay native, so its tooltip is not left behind by a moving view (#752).
+	svg.setAttribute("tabindex", "0");
+	svg.addEventListener("keydown", (ev) => {
+		if (ev.target !== svg || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+		const next = viewBoxForKey(current, original, ev.key);
+		if (!next) return; // unhandled or at a limit: let the note scroll
+		ev.preventDefault();
+		apply(next);
 	});
 }
 

@@ -138,6 +138,63 @@ export function resetViewBox(original: ViewBox): ViewBox {
 	return original;
 }
 
+const KEY_ZOOM_FACTOR = 1.15;
+const KEY_PAN_RATIO = 0.1;
+
+/**
+ * Keyboard counterpart of wheel / drag / double-click (#752): `+` (or `=`) and
+ * `-` zoom around the centre, arrows move the view by a tenth of its size, `0`
+ * resets. Returns `null` for other keys and when the view would not change, so
+ * the caller can leave the event to scroll the note.
+ */
+export function viewBoxForKey(
+	current: ViewBox,
+	original: ViewBox,
+	key: string,
+): ViewBox | null {
+	const centre = {
+		x: current.x + current.width / 2,
+		y: current.y + current.height / 2,
+	};
+	const move = (dx: number, dy: number) =>
+		clampViewBox(
+			{
+				...current,
+				x: current.x + dx * current.width * KEY_PAN_RATIO,
+				y: current.y + dy * current.height * KEY_PAN_RATIO,
+			},
+			original,
+		);
+	let next: ViewBox;
+	switch (key) {
+		case "+":
+		case "=":
+			next = zoomViewBox(current, original, KEY_ZOOM_FACTOR, centre);
+			break;
+		case "-":
+			next = zoomViewBox(current, original, 1 / KEY_ZOOM_FACTOR, centre);
+			break;
+		case "0":
+			next = resetViewBox(original);
+			break;
+		case "ArrowLeft":
+			next = move(-1, 0);
+			break;
+		case "ArrowRight":
+			next = move(1, 0);
+			break;
+		case "ArrowUp":
+			next = move(0, -1);
+			break;
+		case "ArrowDown":
+			next = move(0, 1);
+			break;
+		default:
+			return null;
+	}
+	return formatViewBox(next) === formatViewBox(current) ? null : next;
+}
+
 /**
  * Clamps a zoomed/panned viewBox so it never shows area outside the diagram's
  * natural bounds (`original`) — panning stops at the edge instead of revealing
