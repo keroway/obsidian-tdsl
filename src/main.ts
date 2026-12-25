@@ -1248,7 +1248,7 @@ class TdslSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName("Enable pan/zoom")
 			.setDesc(
-				"Wheel-zoom, drag-pan, and a Fullscreen button on the preview. Composes with `//! scale: fit` and horizontal scrolling; disable to keep the plain scroll-only behaviour.",
+				"Wheel-zoom, drag-pan, double-click to reset the view, and a Fullscreen button on the preview. Composes with `//! scale: fit` and horizontal scrolling; disable to keep the plain scroll-only behaviour.",
 			)
 			.addToggle((tg) =>
 				tg.setValue(this.plugin.settings.panZoom).onChange(async (v) => {
