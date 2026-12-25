@@ -21,7 +21,7 @@ An [Obsidian](https://obsidian.md) plugin that renders [Timeline DSL](https://gi
 - **Inline syntax errors** — Parse and semantic errors are shown with line/column numbers inside the note, without leaving the editor
 - **Dark mode support** — With the `auto` theme, background bands, axes and text follow Obsidian's theme variables, and lane colours use the plugin's own fixed palette with a dark variant. Explicit themes use literal colours
 - **XSS-safe SVG insertion** — SVG output is parsed via `DOMParser` and inserted with `document.adoptNode`; no `innerHTML`, no script execution
-- **Pan/zoom & fullscreen** — Wheel-zoom, drag-pan, and a Fullscreen button on every rendered timeline. Enabled by default; composes with `//! scale: fit` and horizontal scrolling. Toggle in the settings tab.
+- **Pan/zoom & fullscreen** — Wheel-zoom, drag-pan, double-click to reset the view, and a Fullscreen button on every rendered timeline. Enabled by default; composes with `//! scale: fit` and horizontal scrolling. Toggle in the settings tab.
 - **Export toolbar** — Every rendered timeline gets a toolbar with Copy SVG, Copy standalone HTML, Copy PNG, and Save as file actions
 - **Mobile-enabled** — `isDesktopOnly: false`; the plugin is not blocked from running on Obsidian Mobile, but has not yet been extensively verified on iOS/Android. Feedback via [GitHub Issues](https://github.com/keroway/obsidian-tdsl/issues) is welcome.
 - **Zero network requests** — The [Timeline DSL WASM](https://www.npmjs.com/package/@keroway/tdsl-wasm) renderer is bundled inline; no external calls at render time
@@ -264,6 +264,7 @@ Every rendered timeline shows a toolbar (`role="toolbar"`) with these actions:
 
 Pan/zoom (wheel-zoom, drag-pan) is enabled by default and can be turned off in
 the settings tab; it composes with `//! scale: fit` and horizontal scrolling.
+Double-click the timeline to return to the original view.
 
 ### Large diagrams
 
