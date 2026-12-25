@@ -6,11 +6,49 @@ import {
 	parseViewBox,
 	resetViewBox,
 	type ViewBox,
+	viewBoxForKey,
 	viewBoxPointFromClient,
 	zoomViewBox,
 } from "./pan-zoom";
 
 const original: ViewBox = { x: 0, y: 0, width: 800, height: 400 };
+
+describe("viewBoxForKey (#752)", () => {
+	const zoomed: ViewBox = { x: 200, y: 100, width: 400, height: 200 };
+
+	it.each([
+		["ArrowLeft", { x: 160, y: 100, width: 400, height: 200 }],
+		["ArrowRight", { x: 240, y: 100, width: 400, height: 200 }],
+		["ArrowUp", { x: 200, y: 80, width: 400, height: 200 }],
+		["ArrowDown", { x: 200, y: 120, width: 400, height: 200 }],
+		["0", original],
+	])("applies %s", (key, expected) => {
+		expect(viewBoxForKey(zoomed, original, key)).toEqual(expected);
+	});
+
+	it.each(["+", "="])("zooms in around the centre with %s", (key) => {
+		const next = viewBoxForKey(zoomed, original, key) as ViewBox;
+		expect(next.width).toBeCloseTo(400 / 1.15);
+		expect(next.x + next.width / 2).toBeCloseTo(400);
+		expect(next.y + next.height / 2).toBeCloseTo(200);
+	});
+
+	it("zooms out with -", () => {
+		const next = viewBoxForKey(zoomed, original, "-") as ViewBox;
+		expect(next.width).toBeCloseTo(400 * 1.15);
+	});
+
+	it.each(["-", "0", "ArrowLeft", "ArrowUp", "ArrowRight", "ArrowDown"])(
+		"returns null when %s cannot change the full view",
+		(key) => {
+			expect(viewBoxForKey(original, original, key)).toBeNull();
+		},
+	);
+
+	it("returns null for unrelated keys", () => {
+		expect(viewBoxForKey(zoomed, original, "Tab")).toBeNull();
+	});
+});
 
 describe("parseViewBox", () => {
 	it("parses a well-formed viewBox string", () => {

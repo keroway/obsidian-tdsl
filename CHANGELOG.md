@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Directives** — `//! scale: auto`, `//! theme: auto` and `//! layout_style: auto` return a single block to the automatic value when the matching default setting is fixed ([#669](https://github.com/keroway/obsidian-tdsl/issues/669))
+- **Pan/zoom** — timelines can be zoomed, panned and reset with the keyboard (`+` / `-`, arrow keys, `0`) after focusing them ([#752](https://github.com/keroway/obsidian-tdsl/issues/752))
 
 ### Fixed
 

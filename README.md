@@ -266,6 +266,11 @@ Pan/zoom (wheel-zoom, drag-pan) is enabled by default and can be turned off in
 the settings tab; it composes with `//! scale: fit` and horizontal scrolling.
 Double-click the timeline to return to the original view.
 
+With the keyboard, move focus to the timeline with `Tab` (inline or in
+Fullscreen), then use `+` (or `=`) and `-` to zoom around the centre, the arrow
+keys to pan, and `0` to return to the original view. These keys do not apply
+while an individual item inside the timeline has focus.
+
 ### Large diagrams
 
 A `tdsl` block with more than 500 items (an estimated count of `span` / `event` /
