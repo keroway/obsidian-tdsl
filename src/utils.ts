@@ -491,7 +491,8 @@ export function hasWikidataImport(source: string): boolean {
 	const blanked = stripBlockComments(source, true).replace(/\/\/[^\n]*/g, (s) =>
 		" ".repeat(s.length),
 	);
-	return /(?<![\w$])import\s+wikidata\b/.test(blanked);
+	// 後読みは iOS 16.4 未満で読み込めなくなるため、直前の1文字を一致に含める（#748）。
+	return /(^|[^\w$])import\s+wikidata\b/.test(blanked);
 }
 
 const WIKIDATA_NOTICE =
@@ -547,10 +548,12 @@ export function extractTimelineTitle(source: string): string | null {
 		.split("")
 		.map((ch, i) => (blanked[i] === " " && noStrings[i] !== " " ? " " : ch))
 		.join("");
-	const decl = /(?<![\w$])timeline\s*"/.exec(blanked);
+	const decl = /(^|[^\w$])timeline\s*"/.exec(blanked);
 	if (!decl) return null;
+	// 一致には直前の1文字が含まれうるので、`timeline` の位置へ補正する。
+	const start = decl.index + decl[1].length;
 	const re = /timeline\s*"((?:[^"\\]|\\[\s\S])*)"/y;
-	re.lastIndex = decl.index;
+	re.lastIndex = start;
 	const m = re.exec(live);
 	if (!m) return null;
 	const declared = normalizeTitle(m[1]);
@@ -558,12 +561,9 @@ export function extractTimelineTitle(source: string): string | null {
 	// 宣言直後の `{ ... }` 本体の直下（深さ1）にある `title "..."` プロパティは、
 	// レンダラーがページタイトル・表示名に使う値なので宣言名より優先する（#427）。
 	// 空白化済みの `blanked` で深さと位置を求め、文字列が残る `live` から読む。
-	const open = blanked.indexOf("{", decl.index + m[0].length);
-	if (
-		open !== -1 &&
-		/^\s*$/.test(blanked.slice(decl.index + m[0].length, open))
-	) {
-		const prop = /(?<![\w$])title\s*"/y;
+	const open = blanked.indexOf("{", start + m[0].length);
+	if (open !== -1 && /^\s*$/.test(blanked.slice(start + m[0].length, open))) {
+		const prop = /title\s*"/y;
 		let depth = 0;
 		let last: string | null = null;
 		let specified = false;
@@ -573,7 +573,7 @@ export function extractTimelineTitle(source: string): string | null {
 			else if (c === "}") {
 				depth--;
 				if (depth === 0) break;
-			} else if (depth === 1 && c === "t") {
+			} else if (depth === 1 && c === "t" && !/[\w$]/.test(blanked[i - 1])) {
 				prop.lastIndex = i;
 				if (prop.test(blanked)) {
 					const pm = /title\s*"((?:[^"\\]|\\[\s\S])*)"/y;

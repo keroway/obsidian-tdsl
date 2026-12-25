@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Mobile** — regular expression lookbehind is no longer used, so the bundle does not contain syntax that Safari before iOS 16.4 cannot parse ([#748](https://github.com/keroway/obsidian-tdsl/issues/748))
 - **Editor** — a `~~~tdsl` example inside `<pre>` or `<div>` opened behind a list marker, a quote and a child list marker (`- > - <pre>`) is no longer treated as a block by formatting, lint fixes and highlighting ([#718](https://github.com/keroway/obsidian-tdsl/issues/718))
 - **Editor** — an HTML comment opened in a quote behind a list marker (`- > <!--`) is no longer closed by continuation lines that stay inside the list item, so a `~~~tdsl` example inside it is no longer treated as a block by formatting, lint fixes and highlighting ([#717](https://github.com/keroway/obsidian-tdsl/issues/717))
 - **Editor** — a list marker inside a `<pre>` body no longer counts as a list item, so an indented `~~~tdsl` example after the closing tag is no longer treated as a block by formatting, lint fixes and highlighting ([#716](https://github.com/keroway/obsidian-tdsl/issues/716))
