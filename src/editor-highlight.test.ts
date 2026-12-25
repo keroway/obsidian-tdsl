@@ -13,7 +13,7 @@ import {
  * 通過していた（#191）。ここで検証するのは、壊れても**例外にならない**3 つの
  * 計算 — 予算配分・本文範囲・可視判定。
  *
- * `ViewPlugin` 本体は `EditorView` に密結合なので対象外。
+ * `ViewPlugin` 本体は editor-highlight-plugin.test.ts で検証する（#745）。
  */
 
 describe("remainingParseBudgetMs", () => {
