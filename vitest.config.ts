@@ -2,10 +2,9 @@ import { defineConfig } from "vitest/config";
 
 export default defineConfig({
 	test: {
-		// Node by default: every module but one is DOM-free, and a global DOM
+		// Node by default: most modules are DOM-free, and a global DOM
 		// implementation would slow the whole suite down. The tests that do need
-		// one opt in per file with a `// @vitest-environment happy-dom` docblock
-		// (currently only svg-accessibility.test.ts).
+		// one opt in per file with a `// @vitest-environment happy-dom` docblock.
 		environment: "node",
 		include: ["src/**/*.test.ts"],
 		coverage: {
@@ -45,13 +44,6 @@ export default defineConfig({
 				// 集約値だけでは「1 ファイルが丸ごと 0% でも全体は通る」（#191）。
 				// 実際 editor-highlight.ts は 147 行すべて未テストのまま
 				// 87.63% の集約閾値を通過していた。ファイル単位の下限で塞ぐ。
-				//
-				// ViewPlugin 本体は EditorView に密結合でテスト対象外のため
-				// 到達可能な上限は高くない。切り出した純関数（予算配分・本文範囲・
-				// 可視判定）のテストが消えたら落ちる高さに置く。
-				// 実測 (2026-11-11): statements 44.61 / branches 30 / functions 50 / lines 47.36
-				// （旧 2026-08-11: statements 24.44 / branches 22.22 /
-				//                    functions 40 / lines 24.32）
 				"src/png-export.ts": {
 					// #456: 実測 statements 85.71 / branches 61.53 / functions 55.55 / lines 85.18
 					statements: 84,
@@ -67,10 +59,12 @@ export default defineConfig({
 					lines: 81,
 				},
 				"src/editor-highlight.ts": {
-					statements: 43,
-					branches: 28,
-					functions: 48,
-					lines: 45,
+					// ViewPlugin 本体も editor-highlight-plugin.test.ts で起動する。
+					// #745: 実測 statements 95.38 / branches 85 / functions 100 / lines 98.24
+					statements: 94,
+					branches: 84,
+					functions: 100,
+					lines: 97,
 				},
 			},
 		},
