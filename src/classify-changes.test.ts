@@ -49,7 +49,8 @@ describe("classify-changes.sh", () => {
 		// #687: 説明文・コメントを含むので typos も必要
 		[["esbuild.config.mjs"], ["lint", "build", "typos"]],
 		[["vitest.config.ts"], ["test", "lint", "typecheck", "typos"]],
-		[["tsconfig.json"], ["lint", "typecheck"]],
+		// #756: 下の「型検査の対象」テストが tsconfig.json の include を検査する
+		[["tsconfig.json"], ["test", "lint", "typecheck"]],
 		[["biome.json"], ["lint"]],
 		// #691: biome.json の vcs.useIgnoreFile で検査対象が変わる
 		[[".gitignore"], ["lint"]],
@@ -102,6 +103,7 @@ describe("classify-changes.sh", () => {
 
 	it("複数ファイルは和集合になる", () => {
 		expect(classify(["lefthook.yml", "tsconfig.json"])).toEqual([
+			"test",
 			"lint",
 			"typecheck",
 			"typos",
@@ -135,5 +137,21 @@ describe("classify-changes.sh", () => {
 			encoding: "utf8",
 		});
 		expect(result.stdout).toContain("lint=true");
+	});
+});
+
+// vitest.config.ts の変更で typecheck ジョブを起動しても、include に無ければ
+// 型検査されない（#756）。include の書き方ではなく tsc が実際に読むファイルで固定する。
+describe("型検査の対象", () => {
+	it("vitest.config.ts が含まれる", { timeout: 30_000 }, () => {
+		const root = fileURLToPath(new URL("..", import.meta.url));
+		const result = spawnSync("pnpm", ["exec", "tsc", "--listFilesOnly"], {
+			cwd: root,
+			encoding: "utf8",
+		});
+		expect(result.status, result.stdout + result.stderr).toBe(0);
+		expect(result.stdout.split(/\r?\n/)).toContainEqual(
+			expect.stringMatching(/\/vitest\.config\.ts$/),
+		);
 	});
 });
