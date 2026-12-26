@@ -212,6 +212,17 @@ describe("TimelineDslPlugin when data.json changes externally (#700)", () => {
 	});
 });
 
+describe("TimelineDslPlugin unload (#104)", () => {
+	it("cancels the settings tab's pending saves", async () => {
+		const t = setup(async () => null);
+		await t.plugin.onload();
+
+		t.plugin.onunload();
+
+		expect(t.tab.cancelPendingSaves).toHaveBeenCalledTimes(1);
+	});
+});
+
 describe("TimelineDslPlugin when saving settings fails (#608)", () => {
 	it("reports the failure and still re-renders open previews", async () => {
 		const error = new Error("write failed");
