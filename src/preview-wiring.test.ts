@@ -97,7 +97,13 @@ function setup(
 	source: string,
 	lintSource: () => string = () => JSON.stringify([LINT_ISSUE]),
 	checkSource: () => string = () => "[]",
+	editorContext: {
+		/** `null` means no Markdown view is active. */
+		viewPath?: string | null;
+		section?: { lineStart: number } | null;
+	} = {},
 ) {
+	const { viewPath = "Note.md", section = { lineStart: 4 } } = editorContext;
 	const { code } = transformSync(
 		`${mainSource.slice(
 			mainSource.indexOf("class TdslPreview"),
@@ -159,7 +165,7 @@ function setup(
 	);
 
 	const view = Object.assign(new MarkdownView(), {
-		file: { path: "Note.md" },
+		file: { path: viewPath },
 		editor: {
 			// The fence opens on note line 4, so body line 3 is note line 7.
 			getLine: (line: number) => `> ${source.split("\n")[line - 5]}`,
@@ -173,8 +179,12 @@ function setup(
 		container,
 		source,
 		{ ...DEFAULT_SETTINGS, panZoom: false },
-		{ workspace: { getActiveViewOfType: () => view } },
-		{ sourcePath: "Note.md", getSectionInfo: () => ({ lineStart: 4 }) },
+		{
+			workspace: {
+				getActiveViewOfType: () => (viewPath === null ? null : view),
+			},
+		},
+		{ sourcePath: "Note.md", getSectionInfo: () => section },
 	);
 	const runIdle = () => {
 		for (const task of [...idle]) {
@@ -261,6 +271,26 @@ describe("lint banner wiring (#735)", () => {
 		container.querySelector(".tdsl-line-link")?.dispatchEvent(event);
 		// Lint issues carry no column, so the cursor lands at column 0.
 		expect(log.cursor).toEqual([{ line: 7, ch: 0 }]);
+	});
+
+	it.each([
+		["another note is active", { viewPath: "Other.md" }],
+		["no Markdown view is active", { viewPath: null }],
+		["the block has no section info", { section: null }],
+	])("leaves the cursor alone when %s (#759)", async (_, editorContext) => {
+		const { preview, container, log, runIdle } = setup(
+			SMALL,
+			undefined,
+			undefined,
+			editorContext,
+		);
+		await preview.onload();
+		runIdle();
+
+		const link = container.querySelector(".tdsl-line-link");
+		expect(link).not.toBeNull();
+		link?.dispatchEvent(new MouseEvent("click"));
+		expect(log.cursor).toEqual([]);
 	});
 
 	it("moves the cursor to the line and column of a compile error (#566)", async () => {
