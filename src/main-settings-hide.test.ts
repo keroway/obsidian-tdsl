@@ -222,6 +222,28 @@ describe("TdslSettingTab closing with uncommitted input (#614)", () => {
 	});
 });
 
+describe("TdslSettingTab cancelling pending saves (#104)", () => {
+	beforeEach(() => {
+		vi.useFakeTimers();
+	});
+	afterEach(() => {
+		vi.useRealTimers();
+	});
+
+	it.each([
+		["Default scale", "3"],
+		["Default lane height", "90"],
+	])("drops the pending save armed by %s", (name, raw) => {
+		const t = setup();
+		t.type(name, raw);
+
+		t.tab.cancelPendingSaves();
+		vi.runAllTimers();
+
+		expect(t.plugin.saveSettings).not.toHaveBeenCalled();
+	});
+});
+
 describe("TdslSettingTab refresh after an external change (#700)", () => {
 	it("redraws only while the tab is on screen", () => {
 		const t = setup();

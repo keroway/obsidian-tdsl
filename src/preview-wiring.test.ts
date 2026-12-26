@@ -113,6 +113,7 @@ function setup(
 	);
 	const log = {
 		renders: 0,
+		tooltipDisposals: 0,
 		cursor: [] as { line: number; ch: number }[],
 	};
 	const idle = new Set<() => void>();
@@ -143,7 +144,9 @@ function setup(
 		},
 		applyRootAccessibility,
 		extractTimelineTitle,
-		addItemTooltips: () => () => {},
+		addItemTooltips: () => () => {
+			log.tooltipDisposals++;
+		},
 		splitWikidataNotices,
 		filterInfos,
 		collectIgnoredDirectives,
@@ -222,6 +225,17 @@ describe("large diagram guard wiring (#735)", () => {
 		await expect.poll(() => svgIn(container)).not.toBeNull();
 		expect(log.renders).toBe(1);
 		expect(container.querySelector(".tdsl-large-guard")).toBeNull();
+	});
+});
+
+describe("tooltip cleanup wiring (#366)", () => {
+	it("disposes the item tooltips on unload", async () => {
+		const { preview, log } = setup(SMALL);
+		await preview.onload();
+		expect(log.tooltipDisposals).toBe(0);
+
+		preview.onunload();
+		expect(log.tooltipDisposals).toBe(1);
 	});
 });
 

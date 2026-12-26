@@ -203,6 +203,32 @@ describe("TdslFullscreenModal item tooltips (#238)", () => {
 		expect(tooltip.classList.contains("tdsl-tooltip-visible")).toBe(false);
 	});
 
+	it("stops the tooltip's document keydown listener when the modal closes (#366)", () => {
+		const { TdslFullscreenModal } = loadFullscreenModal();
+		const source = makeSvg(
+			"0 0 800 400",
+			'<g data-tdsl-tooltip="example note"><rect width="100" height="50" /></g>',
+		);
+		const modal = new TdslFullscreenModal({}, source);
+		// Obsidian's helper, which onClose() calls.
+		modal.contentEl.empty = () => modal.contentEl.replaceChildren();
+		const addSpy = vi.spyOn(document, "addEventListener");
+		const removeSpy = vi.spyOn(document, "removeEventListener");
+		modal.onOpen();
+		const item = modal.contentEl.querySelector("g") as SVGGElement;
+		item.dispatchEvent(new Event("pointerenter"));
+		const listener = addSpy.mock.calls.find(
+			([type]) => type === "keydown",
+		)?.[1];
+		expect(listener).toBeDefined();
+
+		modal.onClose();
+
+		expect(removeSpy).toHaveBeenCalledWith("keydown", listener, true);
+		addSpy.mockRestore();
+		removeSpy.mockRestore();
+	});
+
 	it("does not add a tooltip element when the clone has no tooltip items", () => {
 		const { TdslFullscreenModal } = loadFullscreenModal();
 
