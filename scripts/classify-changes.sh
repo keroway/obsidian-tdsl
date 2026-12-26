@@ -52,7 +52,9 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 		typecheck=true
 		typos=true
 		;;
+	# src/classify-changes.test.ts が型検査の対象を tsc に問い合わせて検査する（#756）。
 	tsconfig.json)
+		test=true
 		lint=true
 		typecheck=true
 		;;
