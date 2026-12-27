@@ -2466,6 +2466,34 @@ describe("code span does not cross an ATX heading (#769)", () => {
 		]);
 		expect(findTdslFenceAtCursor(lines, 3).status).toBe("found");
 	});
+
+	it.each(["***", "==="])("does not span a %j line (#773)", (middle) => {
+		const lines = ["title `", middle, "text <!-- `", ...rest];
+
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 4)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it.each(["2. ***", "    - ***"])(
+		"keeps the span across a %j continuation line (#773)",
+		(middle) => {
+			const lines = [
+				"text ` <!--",
+				middle,
+				"more `",
+				"~~~tdsl",
+				"timeline {}",
+				"~~~",
+			];
+
+			expect(listTdslFenceRanges(lines)).toMatchObject([
+				{ openLine: 3, closeLine: 5 },
+			]);
+			expect(findTdslFenceAtCursor(lines, 4).status).toBe("found");
+		},
+	);
 });
 
 describe("U+00A0 line inside a multi-line code span (#770)", () => {

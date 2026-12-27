@@ -1483,10 +1483,18 @@ function* scanFences(
 			if (onHeading) return false;
 			for (let k = i + 1; k < lines.length; k++) {
 				const next = lines[k] ?? "";
-				// A blank line, a fence opener or a heading ends the paragraph;
-				// backticks in the fence body are code, not a span closer.
+				// A blank line, a fence opener, a heading, a thematic break or a
+				// setext underline ends the paragraph; backticks in the fence body
+				// are code, not a span closer.
+				const nextText = stripQuotes(next);
 				if (
 					BLANK_LINE_RE.test(next) ||
+					THEMATIC_BREAK_RE.test(nextText) ||
+					(THEMATIC_BREAK_RE.test(htmlBlockText(lines, k, opaque).text) &&
+						!isLazyListLine(next, paragraphDepth, paragraphListColumn)) ||
+					(SETEXT_UNDERLINE_RE.test(nextText) &&
+						quoteDepth(next) === paragraphDepth &&
+						leadingColumns(nextText) >= paragraphListColumn) ||
 					parseOpenFence(lines, k, opaque) !== null ||
 					(ATX_HEADING_RE.test(htmlBlockText(lines, k, opaque).text) &&
 						!isLazyListLine(next, paragraphDepth, paragraphListColumn))
