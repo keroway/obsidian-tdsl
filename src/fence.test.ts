@@ -2558,6 +2558,14 @@ describe("code span does not cross a quoted blank line or a sibling list item (#
 		["ordered marker that cannot interrupt", ["text `", "2. <!-- `"], ""],
 		["empty marker that cannot interrupt", ["text ` <!--", "*", "`"], ""],
 		["list continuation line", ["- text `", "  text <!-- `"], "  "],
+		[
+			"marker behind a lazy ordered line",
+			["text", "2. text ` <!--", "    - lazy `"],
+			"   ",
+		],
+		["indented `>` as paragraph text", ["text ` <!--", "    >", "more `"], ""],
+		["indented `> -` as paragraph text", ["text ` <!--", "    > - `"], ""],
+		["quote opened on a list item", ["- > text ` <!--", "  > 2. `"], "  > "],
 	])("keeps the span: %s", (_, head, prefix) => {
 		const lines = [
 			...head,
