@@ -1341,7 +1341,7 @@ function* scanFences(
 			inParagraph = false;
 			continue;
 		}
-		if (line.trim() === "") {
+		if (BLANK_LINE_RE.test(line)) {
 			// A blank line ends the paragraph, so an unclosed code span cannot
 			// continue past it. An open comment does continue.
 			state = { ...state, span: 0 };
@@ -1486,7 +1486,7 @@ function* scanFences(
 				// A blank line, a fence opener or a heading ends the paragraph;
 				// backticks in the fence body are code, not a span closer.
 				if (
-					next.trim() === "" ||
+					BLANK_LINE_RE.test(next) ||
 					parseOpenFence(lines, k, opaque) !== null ||
 					(ATX_HEADING_RE.test(htmlBlockText(lines, k, opaque).text) &&
 						!isLazyListLine(next, paragraphDepth, paragraphListColumn))
