@@ -2412,6 +2412,41 @@ describe("blank line between indented code in different quotes (#765)", () => {
 	});
 });
 
+describe("code span does not cross an ATX heading (#769)", () => {
+	const rest = ["~~~tdsl", "timeline {}", "~~~", "-->"];
+
+	it.each([
+		["opened on a heading", ["# title `", "text <!-- `"]],
+		["closed on a heading", ["text ` <!--", "# title `"]],
+		["opened on a heading in a list item", ["- # title `", "  text <!-- `"]],
+	])("keeps the comment: %s", (_, head) => {
+		const lines = [...head, ...rest];
+
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 3).status).toBe("not-in-block");
+	});
+
+	it("keeps the comment inside a quote", () => {
+		const lines = [
+			"> # title `",
+			"> text <!-- `",
+			...rest.map((line) => `> ${line}`),
+		];
+
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 3).status).toBe("not-in-block");
+	});
+
+	it("still spans the lines of a paragraph", () => {
+		const lines = ["title `", "text <!-- `", ...rest];
+
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 2, closeLine: 4 },
+		]);
+		expect(findTdslFenceAtCursor(lines, 3).status).toBe("found");
+	});
+});
+
 describe("HTML comment opened in a quote behind a list marker (#717)", () => {
 	const lines = [
 		"- > <!--",

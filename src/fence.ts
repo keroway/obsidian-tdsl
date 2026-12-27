@@ -1265,6 +1265,8 @@ function* scanFences(
 	const opaque = new Set<number>();
 	for (let i = frontmatterEnd(lines); i < lines.length; i++) {
 		const line = lines[i] ?? "";
+		// A code span opened on a heading cannot continue past it (#769).
+		let onHeading = false;
 		// An HTML comment opened inside a blockquote ends where the quote does
 		// (#504); a line with fewer `>` markers leaves the container.
 		if (state.comment && quoteDepth(line) < commentDepth) {
@@ -1416,8 +1418,9 @@ function* scanFences(
 				SETEXT_UNDERLINE_RE.test(text) &&
 				quoteDepth(line) === paragraphDepth &&
 				indent >= paragraphListColumn;
+			onHeading = ATX_HEADING_RE.test(html.text);
 			const endsBlock: boolean =
-				ATX_HEADING_RE.test(html.text) ||
+				onHeading ||
 				THEMATIC_BREAK_RE.test(text) ||
 				THEMATIC_BREAK_RE.test(html.text) ||
 				setextUnderline;
@@ -1448,11 +1451,16 @@ function* scanFences(
 		}
 		const wasComment = state.comment;
 		const laterCloser = (n: number): boolean => {
+			if (onHeading) return false;
 			for (let k = i + 1; k < lines.length; k++) {
 				const next = lines[k] ?? "";
-				// A blank line or a fence opener ends the paragraph; backticks in
-				// the fence body are code, not a span closer.
-				if (next.trim() === "" || parseOpenFence(lines, k, opaque) !== null) {
+				// A blank line, a fence opener or a heading ends the paragraph;
+				// backticks in the fence body are code, not a span closer.
+				if (
+					next.trim() === "" ||
+					parseOpenFence(lines, k, opaque) !== null ||
+					ATX_HEADING_RE.test(htmlBlockText(lines, k, opaque).text)
+				) {
 					return false;
 				}
 				if (findBacktickRun(next, n, 0) !== -1) return true;

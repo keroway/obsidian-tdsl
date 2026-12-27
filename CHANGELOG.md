@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — a stray backtick on a `#` heading no longer pairs with one in the next paragraph, so a `~~~tdsl` example inside an HTML comment there is no longer treated as a block by formatting, lint fixes and highlighting ([#769](https://github.com/keroway/obsidian-tdsl/issues/769))
 - **Editor** — indented code directly after a `<pre>` block that follows a paragraph is now recognized, so a `<!--` in it no longer hides later `~~~tdsl` blocks from formatting, lint fixes and highlighting ([#764](https://github.com/keroway/obsidian-tdsl/issues/764))
 - **Pan/zoom** — the READMEs and the `Enable pan/zoom` setting description now say that double-clicking a timeline resets the view ([#751](https://github.com/keroway/obsidian-tdsl/issues/751))
 - **Mobile** — regular expression lookbehind is no longer used, so the bundle does not contain syntax that Safari before iOS 16.4 cannot parse ([#748](https://github.com/keroway/obsidian-tdsl/issues/748))
