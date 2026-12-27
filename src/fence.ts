@@ -1490,7 +1490,8 @@ function* scanFences(
 				if (
 					BLANK_LINE_RE.test(next) ||
 					THEMATIC_BREAK_RE.test(nextText) ||
-					THEMATIC_BREAK_RE.test(htmlBlockText(lines, k, opaque).text) ||
+					(THEMATIC_BREAK_RE.test(htmlBlockText(lines, k, opaque).text) &&
+						!isLazyListLine(next, paragraphDepth, paragraphListColumn)) ||
 					(SETEXT_UNDERLINE_RE.test(nextText) &&
 						quoteDepth(next) === paragraphDepth &&
 						leadingColumns(nextText) >= paragraphListColumn) ||
