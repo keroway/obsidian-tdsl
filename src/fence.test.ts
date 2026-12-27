@@ -2364,6 +2364,25 @@ describe("HTML opened behind list, quote and child list markers (#718)", () => {
 	});
 });
 
+describe("indented code directly after a raw HTML block (#764)", () => {
+	const code = ["    <!--", "", "~~~tdsl", "body", "~~~"];
+
+	it.each([
+		["paragraph before <pre>", ["paragraph", "<pre>", "abc", "</pre>"]],
+		["blank before <pre>", ["paragraph", "", "<pre>", "abc", "</pre>"]],
+		["one-line <pre>", ["paragraph", "<pre>abc</pre>"]],
+	])("treats `<!--` as code text: %s", (_, before) => {
+		const lines = [...before, ...code];
+		const fence = before.length + 2;
+
+		expect(isInsideCodeBlock(lines, before.length, 5)).toBe(true);
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: fence, closeLine: fence + 2 },
+		]);
+		expect(findTdslFenceAtCursor(lines, fence + 1).status).toBe("found");
+	});
+});
+
 describe("HTML comment opened in a quote behind a list marker (#717)", () => {
 	const lines = [
 		"- > <!--",

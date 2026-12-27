@@ -1319,6 +1319,10 @@ function* scanFences(
 					rawHtmlListQuoteDepth = html.listQuoteDepth;
 				}
 				inParagraph = false;
+				// No paragraph is open once the block ends, so indented code may
+				// directly follow it (#764). Body lines leave these untouched.
+				prevBlank = true;
+				prevCode = false;
 				continue;
 			}
 			if (
