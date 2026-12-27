@@ -2274,6 +2274,59 @@ describe("list marker inside a pre body (#716)", () => {
 	});
 });
 
+describe("list marker inside a comment or a quoted pre body (#763)", () => {
+	const code = ["    ~~~tdsl", "    body", "    ~~~"];
+
+	it.each([
+		["HTML comment", ["<!--", "- item", "-->", "", ...code]],
+		["Obsidian comment", ["%%", "- item", "%%", "", ...code]],
+		[
+			"quoted pre",
+			[
+				"> <pre>",
+				"> - item",
+				"> </pre>",
+				"> ",
+				">     ~~~tdsl",
+				">     body",
+				">     ~~~",
+			],
+		],
+	])("does not treat the %s body as a list item", (_name, lines) => {
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 5)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it("does not bound a later fence by a list item in a comment", () => {
+		const lines = ["<!--", "- item", "-->", "", "  ~~~tdsl", "body", "  ~~~"];
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 4, closeLine: 6 },
+		]);
+	});
+
+	it("keeps the block for a real quoted list item", () => {
+		const lines = [
+			"> - item",
+			"> ",
+			">     ~~~tdsl",
+			">     body",
+			">     ~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 2, closeLine: 4 },
+		]);
+	});
+
+	it("keeps the block after a comment inside a real list item", () => {
+		const lines = ["- item", "  <!--", "  note", "  -->", "", ...code];
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 5, closeLine: 7 },
+		]);
+	});
+});
+
 describe("HTML opened behind list, quote and child list markers (#718)", () => {
 	it.each(["pre", "div"])("hides the fence inside %s", (tag) => {
 		const lines = [
