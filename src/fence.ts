@@ -847,6 +847,20 @@ function isLazyListLine(
 }
 
 /**
+ * Whether the `>` on `line` is indented 4+ columns past the container of the
+ * paragraph line `previous`, so it is paragraph text rather than a quote marker.
+ */
+function isLiteralQuote(
+	line: string,
+	previous: string,
+	listColumn: number,
+): boolean {
+	const container =
+		quoteDepth(previous) > 0 ? leadingColumns(previous) : listColumn;
+	return quoteDepth(line) > 0 && leadingColumns(line) >= container + 4;
+}
+
+/**
  * Quote depth and inner list column of a paragraph opened by a quote on a list
  * item line (`- > text`), or null for any other line.
  */
@@ -1385,6 +1399,14 @@ function* scanFences(
 			inParagraph = false;
 			continue;
 		}
+		// A quote line with no text also ends the paragraph (#776).
+		const quotedBlank: boolean =
+			quoteDepth(line) > 0 &&
+			BLANK_LINE_RE.test(stripQuotes(line)) &&
+			!(
+				inParagraph &&
+				isLiteralQuote(line, lines[i - 1] ?? "", paragraphListColumn)
+			);
 		// Inside either kind of comment, fence markers are hidden text.
 		if (!state.comment && !state.obsidian) {
 			const open = parseOpenFence(lines, i, opaque);
@@ -1505,7 +1527,7 @@ function* scanFences(
 					enclosingListColumn(lines, i, indent, paragraphDepth, opaque);
 				paragraphItemQuote = quoteInItem(line);
 			}
-			inParagraph = !indentedCode && !endsBlock;
+			inParagraph = !indentedCode && !endsBlock && !quotedBlank;
 			if (indentedCode) {
 				onIndentedCode?.(i);
 				continue;
@@ -1517,7 +1539,7 @@ function* scanFences(
 			if (LIST_MARKER_RE.test(stripQuotes(line))) opaque.add(i);
 			prevBlank = false;
 			prevCode = false;
-			inParagraph = true;
+			inParagraph = !quotedBlank;
 		}
 		const wasComment = state.comment;
 		const laterCloser = (n: number): boolean => {
@@ -1529,10 +1551,7 @@ function* scanFences(
 				// backticks in the fence body are code, not a span closer.
 				const nextText = stripQuotes(next);
 				// A `>` indented 4+ columns past the container is paragraph text.
-				const container =
-					quoteDepth(line) > 0 ? leadingColumns(line) : paragraphListColumn;
-				const literalQuote =
-					quoteDepth(next) > 0 && leadingColumns(next) >= container + 4;
+				const literalQuote = isLiteralQuote(next, line, paragraphListColumn);
 				const item =
 					paragraphItemQuote?.depth === quoteDepth(next)
 						? paragraphItemQuote

@@ -2601,3 +2601,33 @@ describe("HTML comment opened in a quote behind a list marker (#717)", () => {
 		});
 	});
 });
+
+describe("a quoted blank line ends the paragraph before a lone-tag HTML block (#776)", () => {
+	const body = ["~~~tdsl", "timeline {}", "~~~", "</custom>"];
+	const quoted = body.map((line) => `> ${line}`);
+
+	it.each([
+		["in a quote", ["> before", ">", "> <custom>", ...quoted]],
+		["in a nested quote", ["> > before", "> >", "> <custom>", ...quoted]],
+		[
+			"in a quote inside a list item",
+			["- > before", "  >", "  > <custom>", ...body.map((l) => `  > ${l}`)],
+		],
+	])("opens the HTML block: %s", (_, lines) => {
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 4)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it.each([
+		["no blank line", ["> before", "> <custom>", ...quoted]],
+		["indented `>` as paragraph text", ["> before", "    >", ...quoted]],
+		[
+			"indented `>` before the tag",
+			["> before", "    >", "> <custom>", ...quoted],
+		],
+	])("keeps the paragraph: %s", (_, lines) => {
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+	});
+});
