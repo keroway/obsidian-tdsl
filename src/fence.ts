@@ -258,8 +258,11 @@ function columnsAfterQuotes(line: string, depth: number): number {
 	return Math.max(0, textColumns(quotes + gap) - textColumns(quotes) - 1);
 }
 
-/** A line that cannot lazily continue a paragraph: heading, fence or quote. */
-const INTERRUPTS_PARAGRAPH_RE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|```|~~~|>)/;
+/**
+ * A line that cannot lazily continue a paragraph: heading, fence, quote or HTML
+ * comment (CommonMark HTML block type 2).
+ */
+const INTERRUPTS_PARAGRAPH_RE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|```|~~~|>|<!--)/;
 
 /**
  * Content column of the list item enclosing a line indented `indent` columns,
@@ -328,13 +331,18 @@ function isUnquotedIndentedCode(
  * Whether the `>` opening the line at `index` is code text: indented 4+ columns
  * past any enclosing list item (#704).
  */
-function isQuoteMarkerInCode(lines: readonly string[], index: number): boolean {
+function isQuoteMarkerInCode(
+	lines: readonly string[],
+	index: number,
+	opaque?: ReadonlySet<number>,
+): boolean {
 	const indent = leadingColumns(lines[index] ?? "");
 	if (indent < 4) return false;
 	let limit = indent;
 	for (let k = index - 1; k >= 0 && limit > 0; k--) {
 		const line = lines[k] ?? "";
-		if (line.trim() === "" || leadingColumns(line) >= limit) continue;
+		if (line.trim() === "" || opaque?.has(k)) continue;
+		if (leadingColumns(line) >= limit) continue;
 		if (LIST_MARKER_RE.test(line)) {
 			const column = listContentColumn(line) ?? textColumns(line.trimEnd()) + 1;
 			return indent - column >= 4;
@@ -354,9 +362,10 @@ function quotedContinuationIndent(
 	lines: readonly string[],
 	openLine: number,
 	depth: number,
+	opaque?: ReadonlySet<number>,
 ): number {
 	const indent = leadingColumns(stripQuotes(lines[openLine] ?? ""));
-	return enclosingListColumn(lines, openLine, indent, depth);
+	return enclosingListColumn(lines, openLine, indent, depth, opaque);
 }
 
 /** Whether a quoted line is an indented code line (4+ columns past its quoted list item, #489 / #539). */
@@ -364,10 +373,11 @@ function isQuotedIndentedCode(
 	lines: readonly string[],
 	index: number,
 	depth: number,
+	opaque?: ReadonlySet<number>,
 ): boolean {
 	const indent = leadingColumns(stripQuotes(lines[index] ?? ""));
 	if (indent < 4) return false;
-	const column = quotedContinuationIndent(lines, index, depth);
+	const column = quotedContinuationIndent(lines, index, depth, opaque);
 	return column === 0 || indent - column >= 4;
 }
 
@@ -385,6 +395,7 @@ const CONTAINER_HEAD_RE =
 function hasCodeIndentAfterQuote(
 	lines: readonly string[],
 	index: number,
+	opaque?: ReadonlySet<number>,
 ): boolean {
 	const line = lines[index] ?? "";
 	const head = CONTAINER_HEAD_RE.exec(line)?.[0] ?? "";
@@ -404,7 +415,7 @@ function hasCodeIndentAfterQuote(
 			1;
 		if (indent < 4) continue;
 		if (afterList) return true;
-		const column = enclosingListColumn(lines, index, indent, depth);
+		const column = enclosingListColumn(lines, index, indent, depth, opaque);
 		if (column === 0 || indent - column >= 4) return true;
 	}
 	return false;
@@ -426,19 +437,19 @@ function parseOpenFence(
 	// `-     ~~~`: the item starts with indented code, not a fence (#596).
 	if (listCodeHead(line, true) !== null) return null;
 	// `- >     ~~~` / `>     > ~~~`: code starts at an outer container (#711).
-	if (hasCodeIndentAfterQuote(lines, index)) return null;
+	if (hasCodeIndentAfterQuote(lines, index, opaque)) return null;
 	const depth = quoteDepth(line);
 	if (depth === 0 && isUnquotedIndentedCode(lines, index, opaque)) {
 		return null;
 	}
 	// `    > ~~~`: indented that far, the `>` itself is code text (#704).
-	if (depth > 0 && isQuoteMarkerInCode(lines, index)) {
+	if (depth > 0 && isQuoteMarkerInCode(lines, index, opaque)) {
 		return null;
 	}
 	// Inside a blockquote, the container is removed first: the text after the
 	// `>` markers (and one optional space) indented 4+ columns outside a quoted
 	// list item is an indented code block too (#489).
-	if (depth > 0 && isQuotedIndentedCode(lines, index, depth)) {
+	if (depth > 0 && isQuotedIndentedCode(lines, index, depth, opaque)) {
 		return null;
 	}
 	return open;
@@ -538,6 +549,7 @@ function findClose(
 	lines: readonly string[],
 	openLine: number,
 	open: Fence,
+	opaque?: ReadonlySet<number>,
 ): { closeLine: number; end: number } {
 	if (open.alternating) return findAlternatingClose(lines, openLine, open);
 	const depth = quoteDepth(lines[openLine] ?? "");
@@ -553,13 +565,14 @@ function findClose(
 	const inList =
 		depth === 0 &&
 		!open.quoteAfterList &&
-		(open.listMarker || enclosingListColumn(lines, openLine, fenceIndent) > 0);
+		(open.listMarker ||
+			enclosingListColumn(lines, openLine, fenceIndent, 0, opaque) > 0);
 	// A fence with no marker of its own may be indented past the item's content
 	// column (`- item` / `    ~~~tdsl` / `  body`, #525); the item bounds the
 	// block at its content column, not at the fence's extra indent.
 	const itemColumn =
 		inList && !open.listMarker
-			? enclosingListColumn(lines, openLine, fenceIndent)
+			? enclosingListColumn(lines, openLine, fenceIndent, 0, opaque)
 			: 0;
 	const listIndent = inList
 		? itemColumn >= 2
@@ -581,7 +594,7 @@ function findClose(
 					NESTED_LIST_HEAD_RE.exec(stripQuotes(lines[openLine] ?? ""))?.[0] ??
 						"",
 				)
-			: quotedContinuationIndent(lines, openLine, depth);
+			: quotedContinuationIndent(lines, openLine, depth, opaque);
 		// The item bounds the block at its content column, not at the fence's
 		// extra indent (#539); a nested head wider than the fence is capped.
 		if (!open.listMarker && quotedListIndent > 0) {
@@ -1213,7 +1226,7 @@ function* scanFences(
 	// Container of the open paragraph: quote depth and list content column.
 	let paragraphDepth = 0;
 	let paragraphListColumn = 0;
-	// Code and HTML block body lines seen so far.
+	// Code and HTML block body lines, and list markers in comments, seen so far.
 	const opaque = new Set<number>();
 	for (let i = frontmatterEnd(lines); i < lines.length; i++) {
 		const line = lines[i] ?? "";
@@ -1279,7 +1292,7 @@ function* scanFences(
 		if (!state.comment && !state.obsidian) {
 			const open = parseOpenFence(lines, i, opaque);
 			if (open) {
-				const { closeLine, end } = findClose(lines, i, open);
+				const { closeLine, end } = findClose(lines, i, open, opaque);
 				yield { openLine: i, open, closeLine, end };
 				// The open line may carry the item's marker, so it stays visible.
 				for (let k = i + 1; k < end; k++) opaque.add(k);
@@ -1332,7 +1345,7 @@ function* scanFences(
 			const depth =
 				quoteDepth(line) > 0 &&
 				leadingColumns(line) >= 4 &&
-				isUnquotedIndentedCode(lines, i)
+				isUnquotedIndentedCode(lines, i, opaque)
 					? 0
 					: quoteDepth(line);
 			const continuesListCode =
@@ -1348,10 +1361,10 @@ function* scanFences(
 				listCode !== null ||
 				continuesListCode ||
 				((prevBlank || prevCode || startsAfterBlock(lines, i)) &&
-					(hasCodeIndentAfterQuote(lines, i) ||
+					(hasCodeIndentAfterQuote(lines, i, opaque) ||
 						(depth === 0
 							? isUnquotedIndentedCode(lines, i, opaque)
-							: isQuotedIndentedCode(lines, i, depth))));
+							: isQuotedIndentedCode(lines, i, depth, opaque))));
 			prevBlank = false;
 			prevCode = indentedCode;
 			// An ATX heading is a complete block, not paragraph text (#583); so are
@@ -1377,7 +1390,8 @@ function* scanFences(
 			) {
 				paragraphDepth = quoteDepth(line);
 				paragraphListColumn =
-					itemColumn ?? enclosingListColumn(lines, i, indent, paragraphDepth);
+					itemColumn ??
+					enclosingListColumn(lines, i, indent, paragraphDepth, opaque);
 			}
 			inParagraph = !indentedCode && !endsBlock;
 			if (indentedCode) {
@@ -1385,6 +1399,10 @@ function* scanFences(
 				continue;
 			}
 		} else {
+			// The line starts inside a comment, so a list marker on it is hidden
+			// text and opens no item (#763). Other comment lines stay visible, as
+			// they can still end an enclosing item.
+			if (LIST_MARKER_RE.test(stripQuotes(line))) opaque.add(i);
 			prevBlank = false;
 			prevCode = false;
 			inParagraph = true;
