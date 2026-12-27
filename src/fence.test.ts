@@ -2319,6 +2319,21 @@ describe("list marker inside a comment or a quoted pre body (#763)", () => {
 		]);
 	});
 
+	it.each([["# heading"], ["note"]])(
+		"keeps the item ended by a top-level comment holding %s",
+		(body) => {
+			const lines = ["- item", "<!--", body, "-->", "", ...code];
+			expect(listTdslFenceRanges(lines)).toEqual([]);
+		},
+	);
+
+	it("keeps the item open across an indented comment", () => {
+		const lines = ["- item", "  <!--", "  # heading", "  -->", "", ...code];
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 5, closeLine: 7 },
+		]);
+	});
+
 	it("keeps the block after a comment inside a real list item", () => {
 		const lines = ["- item", "  <!--", "  note", "  -->", "", ...code];
 		expect(listTdslFenceRanges(lines)).toMatchObject([

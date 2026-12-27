@@ -258,8 +258,11 @@ function columnsAfterQuotes(line: string, depth: number): number {
 	return Math.max(0, textColumns(quotes + gap) - textColumns(quotes) - 1);
 }
 
-/** A line that cannot lazily continue a paragraph: heading, fence or quote. */
-const INTERRUPTS_PARAGRAPH_RE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|```|~~~|>)/;
+/**
+ * A line that cannot lazily continue a paragraph: heading, fence, quote or HTML
+ * comment (CommonMark HTML block type 2).
+ */
+const INTERRUPTS_PARAGRAPH_RE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|```|~~~|>|<!--)/;
 
 /**
  * Content column of the list item enclosing a line indented `indent` columns,
@@ -1223,7 +1226,7 @@ function* scanFences(
 	// Container of the open paragraph: quote depth and list content column.
 	let paragraphDepth = 0;
 	let paragraphListColumn = 0;
-	// Code, HTML block and comment body lines seen so far.
+	// Code and HTML block body lines, and list markers in comments, seen so far.
 	const opaque = new Set<number>();
 	for (let i = frontmatterEnd(lines); i < lines.length; i++) {
 		const line = lines[i] ?? "";
@@ -1397,8 +1400,9 @@ function* scanFences(
 			}
 		} else {
 			// The line starts inside a comment, so a list marker on it is hidden
-			// text and opens no item (#763).
-			opaque.add(i);
+			// text and opens no item (#763). Other comment lines stay visible, as
+			// they can still end an enclosing item.
+			if (LIST_MARKER_RE.test(stripQuotes(line))) opaque.add(i);
 			prevBlank = false;
 			prevCode = false;
 			inParagraph = true;
