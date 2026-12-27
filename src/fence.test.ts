@@ -2437,6 +2437,27 @@ describe("code span does not cross an ATX heading (#769)", () => {
 		expect(findTdslFenceAtCursor(lines, 3).status).toBe("not-in-block");
 	});
 
+	it.each([
+		["a sibling ordered item", ["1. text `", "2. # title <!-- `"]],
+		["an ordered list starting at 1", ["text `", "1. # title <!-- `"]],
+	])("ends at a heading in %s", (_, head) => {
+		const body = rest.map((line) => `   ${line}`);
+
+		expect(listTdslFenceRanges([...head, ...body])).toEqual([]);
+	});
+
+	it.each([
+		["closed on a lazy `2.` line", ["text ` <!--", "2. # title `"]],
+		["opened on a lazy `2.` line", ["text", "2. # title `", "<!-- `"]],
+		["closed on a deeply indented line", ["text ` <!--", "    - # title `"]],
+	])("keeps a span that is %s", (_, head) => {
+		const lines = [...head, ...rest];
+
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: head.length, closeLine: head.length + 2 },
+		]);
+	});
+
 	it("still spans the lines of a paragraph", () => {
 		const lines = ["title `", "text <!-- `", ...rest];
 
