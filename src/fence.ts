@@ -822,6 +822,30 @@ function isInsideIndentedCode(
 /** An ATX heading line; unlike a paragraph, indented code may directly follow it. */
 const ATX_HEADING_RE = /^ {0,3}#{1,6}(?:[ \t]|$)/;
 
+/**
+ * Whether `line` only continues the open paragraph although it looks like a list
+ * item: its marker is indented 4+ columns past the paragraph's container, or it
+ * is an ordered marker other than 1 that is not a sibling of the paragraph's
+ * item (CommonMark: such a list cannot interrupt a paragraph). A `#` behind it
+ * is then plain text, not a heading. A deeper quote starts a new block.
+ */
+function isLazyListLine(
+	line: string,
+	depth: number,
+	listColumn: number,
+): boolean {
+	if (quoteDepth(line) > depth) return false;
+	const text = stripQuotes(line);
+	const indent = leadingColumns(text);
+	if (indent >= listColumn + 4) return true;
+	const start = /^[ \t]*(\d{1,9})[.)][ \t]/.exec(text)?.[1];
+	return (
+		start !== undefined &&
+		Number(start) !== 1 &&
+		(listColumn === 0 || indent >= listColumn)
+	);
+}
+
 interface ScannedFence {
 	openLine: number;
 	open: Fence;
@@ -1265,6 +1289,8 @@ function* scanFences(
 	const opaque = new Set<number>();
 	for (let i = frontmatterEnd(lines); i < lines.length; i++) {
 		const line = lines[i] ?? "";
+		// A code span opened on a heading cannot continue past it (#769).
+		let onHeading = false;
 		// An HTML comment opened inside a blockquote ends where the quote does
 		// (#504); a line with fewer `>` markers leaves the container.
 		if (state.comment && quoteDepth(line) < commentDepth) {
@@ -1416,8 +1442,14 @@ function* scanFences(
 				SETEXT_UNDERLINE_RE.test(text) &&
 				quoteDepth(line) === paragraphDepth &&
 				indent >= paragraphListColumn;
+			onHeading =
+				ATX_HEADING_RE.test(html.text) &&
+				!(
+					inParagraph &&
+					isLazyListLine(line, paragraphDepth, paragraphListColumn)
+				);
 			const endsBlock: boolean =
-				ATX_HEADING_RE.test(html.text) ||
+				onHeading ||
 				THEMATIC_BREAK_RE.test(text) ||
 				THEMATIC_BREAK_RE.test(html.text) ||
 				setextUnderline;
@@ -1448,11 +1480,17 @@ function* scanFences(
 		}
 		const wasComment = state.comment;
 		const laterCloser = (n: number): boolean => {
+			if (onHeading) return false;
 			for (let k = i + 1; k < lines.length; k++) {
 				const next = lines[k] ?? "";
-				// A blank line or a fence opener ends the paragraph; backticks in
-				// the fence body are code, not a span closer.
-				if (next.trim() === "" || parseOpenFence(lines, k, opaque) !== null) {
+				// A blank line, a fence opener or a heading ends the paragraph;
+				// backticks in the fence body are code, not a span closer.
+				if (
+					next.trim() === "" ||
+					parseOpenFence(lines, k, opaque) !== null ||
+					(ATX_HEADING_RE.test(htmlBlockText(lines, k, opaque).text) &&
+						!isLazyListLine(next, paragraphDepth, paragraphListColumn))
+				) {
 					return false;
 				}
 				if (findBacktickRun(next, n, 0) !== -1) return true;

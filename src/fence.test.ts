@@ -2412,6 +2412,62 @@ describe("blank line between indented code in different quotes (#765)", () => {
 	});
 });
 
+describe("code span does not cross an ATX heading (#769)", () => {
+	const rest = ["~~~tdsl", "timeline {}", "~~~", "-->"];
+
+	it.each([
+		["opened on a heading", ["# title `", "text <!-- `"]],
+		["closed on a heading", ["text ` <!--", "# title `"]],
+		["opened on a heading in a list item", ["- # title `", "  text <!-- `"]],
+	])("keeps the comment: %s", (_, head) => {
+		const lines = [...head, ...rest];
+
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 3).status).toBe("not-in-block");
+	});
+
+	it("keeps the comment inside a quote", () => {
+		const lines = [
+			"> # title `",
+			"> text <!-- `",
+			...rest.map((line) => `> ${line}`),
+		];
+
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 3).status).toBe("not-in-block");
+	});
+
+	it.each([
+		["a sibling ordered item", ["1. text `", "2. # title <!-- `"]],
+		["an ordered list starting at 1", ["text `", "1. # title <!-- `"]],
+	])("ends at a heading in %s", (_, head) => {
+		const body = rest.map((line) => `   ${line}`);
+
+		expect(listTdslFenceRanges([...head, ...body])).toEqual([]);
+	});
+
+	it.each([
+		["closed on a lazy `2.` line", ["text ` <!--", "2. # title `"]],
+		["opened on a lazy `2.` line", ["text", "2. # title `", "<!-- `"]],
+		["closed on a deeply indented line", ["text ` <!--", "    - # title `"]],
+	])("keeps a span that is %s", (_, head) => {
+		const lines = [...head, ...rest];
+
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: head.length, closeLine: head.length + 2 },
+		]);
+	});
+
+	it("still spans the lines of a paragraph", () => {
+		const lines = ["title `", "text <!-- `", ...rest];
+
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 2, closeLine: 4 },
+		]);
+		expect(findTdslFenceAtCursor(lines, 3).status).toBe("found");
+	});
+});
+
 describe("HTML comment opened in a quote behind a list marker (#717)", () => {
 	const lines = [
 		"- > <!--",
