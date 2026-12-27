@@ -846,6 +846,41 @@ function isLazyListLine(
 	);
 }
 
+/**
+ * Quote depth and inner list column of a paragraph opened by a quote on a list
+ * item line (`- > text`), or null for any other line.
+ */
+function quoteInItem(line: string): { depth: number; column: number } | null {
+	const head = NESTED_LIST_HEAD_RE.exec(stripQuotes(line))?.[0];
+	const rest = head === undefined ? "" : stripQuotes(line).slice(head.length);
+	if (!rest.startsWith(">")) return null;
+	return {
+		depth: quoteDepth(line) + quoteDepth(rest),
+		column: listContentColumn(stripQuotes(rest)) ?? 0,
+	};
+}
+
+/**
+ * Whether `line` starts a list item that ends the open paragraph (#775). An
+ * empty item cannot interrupt a paragraph unless it sits outside the
+ * paragraph's own item.
+ */
+function startsListItem(
+	line: string,
+	depth: number,
+	listColumn: number,
+): boolean {
+	const text = stripQuotes(line);
+	if (!LIST_MARKER_RE.test(text) || isLazyListLine(line, depth, listColumn)) {
+		return false;
+	}
+	const head = LIST_ITEM_HEAD_RE.exec(text)?.[0];
+	return (
+		leadingColumns(text) < listColumn ||
+		(head !== undefined && !BLANK_LINE_RE.test(text.slice(head.length)))
+	);
+}
+
 interface ScannedFence {
 	openLine: number;
 	open: Fence;
@@ -1285,6 +1320,7 @@ function* scanFences(
 	// Container of the open paragraph: quote depth and list content column.
 	let paragraphDepth = 0;
 	let paragraphListColumn = 0;
+	let paragraphItemQuote: ReturnType<typeof quoteInItem> = null;
 	// Code and HTML block body lines, and list markers in comments, seen so far.
 	const opaque = new Set<number>();
 	for (let i = frontmatterEnd(lines); i < lines.length; i++) {
@@ -1453,7 +1489,11 @@ function* scanFences(
 				THEMATIC_BREAK_RE.test(text) ||
 				THEMATIC_BREAK_RE.test(html.text) ||
 				setextUnderline;
-			const itemColumn = listContentColumn(text);
+			// A marker that cannot interrupt the paragraph opens no item.
+			const itemColumn =
+				inParagraph && isLazyListLine(line, paragraphDepth, paragraphListColumn)
+					? null
+					: listContentColumn(text);
 			if (
 				!inParagraph ||
 				itemColumn !== null ||
@@ -1463,6 +1503,7 @@ function* scanFences(
 				paragraphListColumn =
 					itemColumn ??
 					enclosingListColumn(lines, i, indent, paragraphDepth, opaque);
+				paragraphItemQuote = quoteInItem(line);
 			}
 			inParagraph = !indentedCode && !endsBlock;
 			if (indentedCode) {
@@ -1483,12 +1524,22 @@ function* scanFences(
 			if (onHeading) return false;
 			for (let k = i + 1; k < lines.length; k++) {
 				const next = lines[k] ?? "";
-				// A blank line, a fence opener, a heading, a thematic break or a
-				// setext underline ends the paragraph; backticks in the fence body
-				// are code, not a span closer.
+				// A blank line (quoted or not), a new list item, a fence opener, a
+				// heading, a thematic break or a setext underline ends the paragraph;
+				// backticks in the fence body are code, not a span closer.
 				const nextText = stripQuotes(next);
+				// A `>` indented 4+ columns past the container is paragraph text.
+				const container =
+					quoteDepth(line) > 0 ? leadingColumns(line) : paragraphListColumn;
+				const literalQuote =
+					quoteDepth(next) > 0 && leadingColumns(next) >= container + 4;
+				const item =
+					paragraphItemQuote?.depth === quoteDepth(next)
+						? paragraphItemQuote
+						: { depth: paragraphDepth, column: paragraphListColumn };
 				if (
-					BLANK_LINE_RE.test(next) ||
+					BLANK_LINE_RE.test(literalQuote ? next : nextText) ||
+					(!literalQuote && startsListItem(next, item.depth, item.column)) ||
 					THEMATIC_BREAK_RE.test(nextText) ||
 					(THEMATIC_BREAK_RE.test(htmlBlockText(lines, k, opaque).text) &&
 						!isLazyListLine(next, paragraphDepth, paragraphListColumn)) ||

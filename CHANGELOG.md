@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — a stray backtick no longer pairs with one past a blank quoted line or in the next list item, so a `~~~tdsl` example inside an HTML comment there is no longer treated as a block by formatting, lint fixes and highlighting ([#775](https://github.com/keroway/obsidian-tdsl/issues/775))
 - **Editor** — a stray backtick before a thematic break or a setext heading underline no longer pairs with one after it, so a `~~~tdsl` example inside an HTML comment there is no longer treated as a block by formatting, lint fixes and highlighting ([#773](https://github.com/keroway/obsidian-tdsl/issues/773))
 - **Editor** — a line containing only a non-breaking space no longer ends a multi-line code span, so a `<!--` inside that span no longer hides later `~~~tdsl` blocks from formatting, lint fixes and highlighting ([#770](https://github.com/keroway/obsidian-tdsl/issues/770))
 - **Editor** — a stray backtick on a `#` heading no longer pairs with one in the next paragraph, so a `~~~tdsl` example inside an HTML comment there is no longer treated as a block by formatting, lint fixes and highlighting ([#769](https://github.com/keroway/obsidian-tdsl/issues/769))

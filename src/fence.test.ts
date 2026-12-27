@@ -2527,6 +2527,58 @@ describe("U+00A0 line inside a multi-line code span (#770)", () => {
 	});
 });
 
+describe("code span does not cross a quoted blank line or a sibling list item (#775)", () => {
+	const fence = ["~~~tdsl", "timeline {}", "~~~", "-->"];
+	const quoted = fence.map((line) => `> ${line}`);
+	const listed = fence.map((line) => `  ${line}`);
+
+	it.each([
+		["quoted blank line", ["> text `", ">", "> text <!-- `", ...quoted], 4],
+		["sibling bullet item", ["- text `", "- text <!-- `", ...listed], 3],
+		[
+			"sibling ordered item",
+			["1. text `", "2. text <!-- `", ...fence.map((line) => `   ${line}`)],
+			3,
+		],
+		[
+			"sibling item in a quote",
+			["> - text `", "> - text <!-- `", ...fence.map((line) => `>   ${line}`)],
+			3,
+		],
+		["list after a paragraph", ["text `", "- text <!-- `", ...listed], 3],
+	])("keeps the comment: %s", (_, lines, cursor) => {
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, cursor)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it.each([
+		["same quoted paragraph", ["> text `", "> text <!-- `"], "> "],
+		["ordered marker that cannot interrupt", ["text `", "2. <!-- `"], ""],
+		["empty marker that cannot interrupt", ["text ` <!--", "*", "`"], ""],
+		["list continuation line", ["- text `", "  text <!-- `"], "  "],
+		[
+			"marker behind a lazy ordered line",
+			["text", "2. text ` <!--", "    - lazy `"],
+			"   ",
+		],
+		["indented `>` as paragraph text", ["text ` <!--", "    >", "more `"], ""],
+		["indented `> -` as paragraph text", ["text ` <!--", "    > - `"], ""],
+		["quote opened on a list item", ["- > text ` <!--", "  > 2. `"], "  > "],
+	])("keeps the span: %s", (_, head, prefix) => {
+		const lines = [
+			...head,
+			...["~~~tdsl", "timeline {}", "~~~"].map((line) => prefix + line),
+		];
+
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: head.length, closeLine: head.length + 2 },
+		]);
+		expect(findTdslFenceAtCursor(lines, head.length + 1).status).toBe("found");
+	});
+});
+
 describe("HTML comment opened in a quote behind a list marker (#717)", () => {
 	const lines = [
 		"- > <!--",
