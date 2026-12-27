@@ -2468,6 +2468,37 @@ describe("code span does not cross an ATX heading (#769)", () => {
 	});
 });
 
+describe("U+00A0 line inside a multi-line code span (#770)", () => {
+	const linesWith = (middle: string) => [
+		"text `",
+		middle,
+		"more <!-- `",
+		"~~~tdsl",
+		"timeline {}",
+		"~~~",
+		"-->",
+	];
+
+	it.each(["\u00a0", "x"])(
+		"keeps the code span open across a %j line",
+		(line) => {
+			const lines = linesWith(line);
+			expect(listTdslFenceRanges(lines)).toMatchObject([
+				{ openLine: 3, closeLine: 5 },
+			]);
+			expect(findTdslFenceAtCursor(lines, 4).status).toBe("found");
+		},
+	);
+
+	it("ends the code span at a space-only line", () => {
+		const lines = linesWith(" ");
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 4)).toEqual({
+			status: "not-in-block",
+		});
+	});
+});
+
 describe("HTML comment opened in a quote behind a list marker (#717)", () => {
 	const lines = [
 		"- > <!--",
