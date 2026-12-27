@@ -755,6 +755,41 @@ export function isInsideCodeBlock(
 	return isInsideIndentedCode(lines, indented, cursorLine, ch);
 }
 
+/**
+ * Number of blockquotes the line at `index` sits in, including quotes opened
+ * after a list marker (`- > `). A `>` indented far enough to be code text does
+ * not count.
+ */
+function containerQuoteDepth(lines: readonly string[], index: number): number {
+	const line = lines[index] ?? "";
+	const head = CONTAINER_HEAD_RE.exec(line)?.[0] ?? "";
+	let depth = 0;
+	for (const m of head.matchAll(/>/g)) {
+		if (depth === 0) {
+			// Leading `>`: list-aware check of its own indent (#704).
+			if (
+				/^[ \t]*$/.test(line.slice(0, m.index)) &&
+				isQuoteMarkerInCode(lines, index)
+			) {
+				break;
+			}
+		} else {
+			const before = head.slice(0, m.index);
+			const end = before.lastIndexOf(">") + 1;
+			const gap = before.slice(end);
+			// 4+ columns past the previous `>` and its optional space is code.
+			if (
+				/^[ \t]*$/.test(gap) &&
+				textColumns(before) - textColumns(before.slice(0, end)) - 1 >= 4
+			) {
+				break;
+			}
+		}
+		depth++;
+	}
+	return depth;
+}
+
 /** `indented` holds the non-blank indented code lines found by `scanFences`. */
 function isInsideIndentedCode(
 	lines: readonly string[],
@@ -762,14 +797,14 @@ function isInsideIndentedCode(
 	cursorLine: number,
 	ch: number,
 ): boolean {
-	// Whether the nearest non-blank line in direction `step` is indented code.
+	// Whether the nearest non-blank line in direction `step` is indented code in
+	// the same quote; a change of quote depth on the way ends the block (#765).
+	const depth = containerQuoteDepth(lines, cursorLine);
 	const continues = (step: 1 | -1): boolean => {
 		let k = cursorLine + step;
-		while (
-			k >= 0 &&
-			k < lines.length &&
-			stripQuotes(lines[k] ?? "").trim() === ""
-		) {
+		while (k >= 0 && k < lines.length) {
+			if (containerQuoteDepth(lines, k) !== depth) return false;
+			if (stripQuotes(lines[k] ?? "").trim() !== "") break;
 			k += step;
 		}
 		return indented.has(k);

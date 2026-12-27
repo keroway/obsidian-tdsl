@@ -2383,6 +2383,35 @@ describe("indented code directly after a raw HTML block (#764)", () => {
 	});
 });
 
+describe("blank line between indented code in different quotes (#765)", () => {
+	it.each([
+		["two separate quotes", [">     a", "", ">     b"]],
+		["top-level code then a quote", ["    a", "", ">     b"]],
+		["a quote then top-level code", [">     a", "", "    b"]],
+		["empty quoted line between top-level code", ["    a", ">", "    b"]],
+		["nested empty quote between quoted code", [">     a", "> >", ">     b"]],
+	])("is outside the block: %s", (_, lines) => {
+		expect(isInsideCodeBlock(lines, 1, 0)).toBe(false);
+	});
+
+	it.each([
+		["quoted blank line", [">     a", ">", ">     b"]],
+		["top-level blank line", ["    a", "", "    b"]],
+		["quote opened on a list item line", ["- >     a", "  >", "  >     b"]],
+		["`>` as top-level code text", ["    a", "", "    > b"]],
+		["`>` as quoted code text", [">     a", ">", ">     > b"]],
+	])("stays inside the block: %s", (_, lines) => {
+		expect(isInsideCodeBlock(lines, 1, 0)).toBe(true);
+	});
+
+	it("does not continue the block across the gap at a line edge", () => {
+		const lines = [">     a", "", ">     b"];
+
+		expect(isInsideCodeBlock(lines, 0, lines[0]?.length ?? 0)).toBe(false);
+		expect(isInsideCodeBlock(lines, 2, 0)).toBe(false);
+	});
+});
+
 describe("HTML comment opened in a quote behind a list marker (#717)", () => {
 	const lines = [
 		"- > <!--",
