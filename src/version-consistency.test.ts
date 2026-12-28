@@ -20,6 +20,14 @@ const staleChangelogLinks = (changelog: string, version: string) => {
 		.map(([label]) => label);
 };
 
+// 見出しだけで本文が空白のみの版は、空のリリースノートになるので欠落と同じに扱う（#780）。
+const changelogBody = (changelog: string, version: string) => {
+	const section = changelog
+		.split(/^(?=## \[)/m)
+		.find((s) => s.startsWith(`## [${version}]`));
+	return (section ?? "").replace(/^.*/, "").trim();
+};
+
 describe("version consistency", () => {
 	const manifest = readJson("manifest.json");
 	const pkg = readJson("package.json");
@@ -44,6 +52,20 @@ describe("version consistency", () => {
 			...readFileSync("CHANGELOG.md", "utf8").matchAll(/^## \[([^\]]+)\]/gm),
 		].map((m) => m[1]);
 		expect(headings).toContain(manifest.version);
+	});
+
+	it("CHANGELOG.md の現行版に本文がある", () => {
+		const changelog = readFileSync("CHANGELOG.md", "utf8");
+		expect(changelogBody(changelog, manifest.version as string)).not.toBe("");
+	});
+
+	it("CHANGELOG の本文抽出は空白のみの本文を空とし、次の版の本文を含めない", () => {
+		const changelog = (body: string) =>
+			`## [1.1.0] - 2026-01-02\n${body}## [1.0.0] - 2026-01-01\n- old\n`;
+		for (const blank of ["", "\n\n", " \t\n\t \n"]) {
+			expect(changelogBody(changelog(blank), "1.1.0")).toBe("");
+		}
+		expect(changelogBody(changelog("\n- new\n\n"), "1.1.0")).toBe("- new");
 	});
 
 	it("CHANGELOG.md の Unreleased と現行版のリンクが manifest.json の version を指す", () => {
