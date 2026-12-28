@@ -265,6 +265,12 @@ function columnsAfterQuotes(line: string, depth: number): number {
 const INTERRUPTS_PARAGRAPH_RE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|```|~~~|>|<!--)/;
 
 /**
+ * Entry in the `opaque` set for an indented code line: unlike a literal body
+ * line (stored as `k`) it is not skipped, only its list marker is ignored.
+ */
+const codeLineMark = (k: number): number => ~k;
+
+/**
  * Content column of the list item enclosing a line indented `indent` columns,
  * or 0 when no item encloses it. The line has to reach that column. The search
  * passes over the item's lazy and indented continuation lines (#710); a line
@@ -295,7 +301,13 @@ function enclosingListColumn(
 		const width = leadingColumns(line);
 		// Too deep to be an enclosing marker or to lower `maxColumn`.
 		if (width >= limit && width >= maxColumn) continue;
-		if (LIST_MARKER_RE.test(line) && !THEMATIC_BREAK_RE.test(line)) {
+		// A marker on an indented code line is code text (#794), so that line
+		// counts as ordinary text below.
+		if (
+			LIST_MARKER_RE.test(line) &&
+			!THEMATIC_BREAK_RE.test(line) &&
+			!opaque?.has(codeLineMark(k))
+		) {
 			if (width >= limit) continue;
 			// `- - item`: the innermost item's content column counts (#525). A bare
 			// marker (`-` alone): content starts one column after it.
@@ -343,7 +355,7 @@ function isQuoteMarkerInCode(
 		const line = lines[k] ?? "";
 		if (line.trim() === "" || opaque?.has(k)) continue;
 		if (leadingColumns(line) >= limit) continue;
-		if (LIST_MARKER_RE.test(line)) {
+		if (LIST_MARKER_RE.test(line) && !opaque?.has(codeLineMark(k))) {
 			const column = listContentColumn(line) ?? textColumns(line.trimEnd()) + 1;
 			return indent - column >= 4;
 		}
@@ -1551,6 +1563,8 @@ function* scanFences(
 			}
 			inParagraph = !indentedCode && !endsBlock && !quotedBlank;
 			if (indentedCode) {
+				// `-     code` still opens its item, so only other code lines are marked.
+				if (listCode === null) opaque.add(codeLineMark(i));
 				onIndentedCode?.(i);
 				continue;
 			}
