@@ -2606,6 +2606,38 @@ describe("code span does not cross a quoted blank line or a sibling list item (#
 	});
 });
 
+describe("code span does not cross the start of a quote (#785)", () => {
+	const fence = ["~~~tdsl", "timeline {}", "~~~", "-->"];
+
+	it.each([
+		["quote after a paragraph", ["text `", "> text <!-- `"], "> ", 3],
+		["nested quote", ["> text `", "> > text <!-- `"], "> > ", 3],
+		["quote inside a list item", ["- text `", "  > text <!-- `"], "  > ", 3],
+	])("keeps the comment: %s", (_, head, prefix, cursor) => {
+		const lines = [...head, ...fence.map((line) => prefix + line)];
+
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, cursor)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it.each([
+		["same quoted paragraph", ["> text `", "> text <!-- `"], "> "],
+		["lazy line back into the quote", ["> text", "lazy `", "> <!-- `"], "> "],
+	])("keeps the span: %s", (_, head, prefix) => {
+		const lines = [
+			...head,
+			...["~~~tdsl", "timeline {}", "~~~"].map((line) => prefix + line),
+		];
+
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: head.length, closeLine: head.length + 2 },
+		]);
+		expect(findTdslFenceAtCursor(lines, head.length + 1).status).toBe("found");
+	});
+});
+
 describe("HTML comment opened in a quote behind a list marker (#717)", () => {
 	const lines = [
 		"- > <!--",
