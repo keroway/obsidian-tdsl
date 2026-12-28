@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — a lone tag at the start of a new quote or list item now opens an HTML block, so a `~~~tdsl` example inside it is no longer treated as a block by formatting, lint fixes and highlighting ([#784](https://github.com/keroway/obsidian-tdsl/issues/784))
 - **Editor** — a line holding only `>` in the body of a `<div>` block no longer ends the block, so a `~~~tdsl` example inside it is no longer treated as a block by formatting, lint fixes and highlighting ([#783](https://github.com/keroway/obsidian-tdsl/issues/783))
 - **Editor** — a blank quoted line now ends the paragraph, so a `~~~tdsl` example in an HTML block opened by a lone tag right after it is no longer treated as a block by formatting, lint fixes and highlighting ([#776](https://github.com/keroway/obsidian-tdsl/issues/776))
 - **Editor** — a stray backtick no longer pairs with one past a blank quoted line or in the next list item, so a `~~~tdsl` example inside an HTML comment there is no longer treated as a block by formatting, lint fixes and highlighting ([#775](https://github.com/keroway/obsidian-tdsl/issues/775))

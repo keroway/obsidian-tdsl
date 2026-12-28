@@ -1447,10 +1447,20 @@ function* scanFences(
 				prevCode = false;
 				continue;
 			}
+			// A new quote or a new list item ends the open paragraph, so a lone tag
+			// there starts an HTML block (#784).
+			const item =
+				paragraphItemQuote?.depth === quoteDepth(line)
+					? paragraphItemQuote
+					: { depth: paragraphDepth, column: paragraphListColumn };
+			const newContainer: boolean =
+				(quoteDepth(line) > item.depth &&
+					!isLiteralQuote(line, lines[i - 1] ?? "", paragraphListColumn)) ||
+				startsListItem(line, item.depth, item.column);
 			if (
 				listCode === null &&
 				(startsBlockHtml(html.text) ||
-					(!inParagraph && startsLoneTagHtml(html.text)))
+					((!inParagraph || newContainer) && startsLoneTagHtml(html.text)))
 			) {
 				blockHtml = true;
 				blockHtmlDepth = html.depth;
