@@ -71,6 +71,8 @@ describe("classify-changes.sh", () => {
 		[["README.md"], ["test", "typos"]],
 		[["README.ja.md"], ["test", "typos"]],
 		[["docs/guide.md"], ["typos"]],
+		// #791: src/screenshots-examples.test.ts が撮影ガイドの tdsl 例を読む
+		[["docs/screenshots.md"], ["test", "typos"]],
 		[["_typos.toml"], ["typos"]],
 	] as [string[], Job[]][])("%j → %j", (files, expected) => {
 		expect(classify(files)).toEqual(expected);

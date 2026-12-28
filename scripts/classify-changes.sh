@@ -110,6 +110,11 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 		test=true
 		typos=true
 		;;
+	# src/screenshots-examples.test.ts が撮影ガイドの tdsl 例を同梱 WASM で検査する（#791）。
+	docs/screenshots.md)
+		test=true
+		typos=true
+		;;
 	*.md | _typos.toml)
 		typos=true
 		;;
