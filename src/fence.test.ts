@@ -2658,3 +2658,34 @@ describe("a quoted blank line ends the paragraph before a lone-tag HTML block (#
 		expect(listTdslFenceRanges(lines)).toHaveLength(1);
 	});
 });
+
+describe("a new quote or list item ends the paragraph before a lone-tag HTML block (#784)", () => {
+	const quoted = ["> ~~~tdsl", "> timeline {}", "> ~~~", "> </span>"];
+	const item = ["  ~~~tdsl", "  timeline {}", "  ~~~", "  </span>"];
+
+	it.each([
+		["a new quote", ["text", "> <span>", ...quoted]],
+		["a sibling list item", ["- text", "- <span>", ...item]],
+		["a list item after plain text", ["text", "- <span>", ...item]],
+		[
+			"a new item holding a quote",
+			["- > text", "- > <span>", ...quoted.map((l) => `  ${l}`)],
+		],
+	])("opens the HTML block: %s", (_, lines) => {
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 3)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it.each([
+		["the same quote", ["> text", "> <span>", ...quoted]],
+		[
+			"the same quote inside a list item",
+			["- > text", "  > <span>", ...quoted.map((l) => `  ${l}`)],
+		],
+		["an ordered marker that cannot interrupt", ["text", "2. <span>", ...item]],
+	])("keeps the paragraph: %s", (_, lines) => {
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+	});
+});
