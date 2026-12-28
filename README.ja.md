@@ -374,7 +374,7 @@ pnpm run lint         # Biome lint
 pnpm run typecheck    # tsc --noEmit
 ```
 
-CI は変更されたファイルを分類し、影響を受けるチェックだけを実行します。test（`pnpm run test:coverage`、カバレッジ閾値を判定）、lint（`pnpm exec biome check --error-on-warnings .`: format + lint + organizeImports）、typecheck、build（`main.js` の生成も確認）、audit（`pnpm audit --audit-level high`）の5種類があります。詳細は [CONTRIBUTING.md](./CONTRIBUTING.md) を参照してください。
+CI は変更されたファイルを分類し、影響を受けるチェックだけを実行します。test（`pnpm run test:coverage`、カバレッジ閾値を判定）、lint（`pnpm exec biome check --error-on-warnings .`: format + lint + organizeImports）、typecheck、build（`main.js` の生成も確認）、audit（`pnpm audit --audit-level high`）、typos（`crate-ci/typos` による誤字検査。文書だけの変更でも実行）の6種類があります。誤字検査はローカルでは `just typos` で確認できます（typos CLI が必要）。詳細は [CONTRIBUTING.md](./CONTRIBUTING.md) を参照してください。
 
 ## 関連プロジェクト
 
