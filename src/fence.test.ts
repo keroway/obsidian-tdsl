@@ -1052,6 +1052,33 @@ describe("fence inside a block-level HTML block (type 6) is not a code block (#4
 		},
 	);
 
+	it.each([
+		["<div>", ">", "~~~tdsl", "timeline {}", "~~~", "</div>"],
+		["> <div>", "> >", "> ~~~tdsl", "> timeline {}", "> ~~~", "> </div>"],
+		["- <div>", "  >", "  ~~~tdsl", "  timeline {}", "  ~~~", "  </div>"],
+	])(
+		"does not end the HTML block %j at a %j line (#783)",
+		(...lines: string[]) => {
+			expect(listTdslFenceRanges(lines)).toEqual([]);
+			expect(findTdslFenceAtCursor(lines, 3)).toEqual({
+				status: "not-in-block",
+			});
+		},
+	);
+
+	it("ends a quoted HTML block at an empty quoted line (#783)", () => {
+		const lines = [
+			"> <div>",
+			">",
+			"> ~~~tdsl",
+			"> timeline {}",
+			"> ~~~",
+			"> </div>",
+		];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+		expect(findTdslFenceAtCursor(lines, 3)).toMatchObject({ status: "found" });
+	});
+
 	it("ends the HTML block at an empty line (#705)", () => {
 		const lines = ["<div>", "", "~~~tdsl", "timeline {}", "~~~", "</div>"];
 		expect(listTdslFenceRanges(lines)).toHaveLength(1);

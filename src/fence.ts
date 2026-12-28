@@ -1374,13 +1374,16 @@ function* scanFences(
 			opaque.add(i);
 			continue;
 		}
-		// A type 6 HTML block ends at a blank line or where its quote ends.
+		// A type 6 HTML block ends at a blank line or where its quote ends. Only
+		// the block's own quote markers are removed: a further `>` is body text
+		// (#783).
 		if (
 			blockHtml &&
 			(quoteDepth(line) < blockHtmlDepth ||
-				BLANK_LINE_RE.test(stripQuotes(line)) ||
+				BLANK_LINE_RE.test(stripQuoteDepth(line, blockHtmlDepth)) ||
 				(blockHtmlListColumn >= 2 &&
-					htmlItemIndent(line, blockHtmlListQuoteDepth) < blockHtmlListColumn))
+					htmlItemIndent(line, blockHtmlListQuoteDepth ?? blockHtmlDepth) <
+						blockHtmlListColumn))
 		) {
 			blockHtml = false;
 		}
