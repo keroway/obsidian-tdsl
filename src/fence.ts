@@ -1256,7 +1256,12 @@ function listItemColumnAt(
 		return ch >= head.length ? (listContentColumn(text) ?? 0) : 0;
 	}
 	const indent = leadingColumns(text);
-	const column = enclosingListColumn(lines, line, indent);
+	// Markers hidden in comments or literal bodies open no item (#795).
+	const opaque = new Set<number>();
+	for (const _ of scanFences(lines, undefined, opaque)) {
+		// Drained only to fill `opaque`.
+	}
+	const column = enclosingListColumn(lines, line, indent, 0, opaque);
 	return column > 0 &&
 		indent >= column &&
 		textColumns(text.slice(0, ch)) >= column
@@ -1329,6 +1334,8 @@ export function containerPrefixAt(
 function* scanFences(
 	lines: readonly string[],
 	onIndentedCode?: (line: number) => void,
+	// Code and HTML block body lines, and list markers in comments, seen so far.
+	opaque = new Set<number>(),
 ): Generator<ScannedFence> {
 	let state: InlineState = { comment: false, span: 0, obsidian: false };
 	let rawHtmlTag: string | null = null;
@@ -1356,8 +1363,6 @@ function* scanFences(
 	let paragraphDepth = 0;
 	let paragraphListColumn = 0;
 	let paragraphItemQuote: ReturnType<typeof quoteInItem> = null;
-	// Code and HTML block body lines, and list markers in comments, seen so far.
-	const opaque = new Set<number>();
 	for (let i = frontmatterEnd(lines); i < lines.length; i++) {
 		const line = lines[i] ?? "";
 		// A code span opened on a heading cannot continue past it (#769).
