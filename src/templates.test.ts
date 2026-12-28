@@ -345,6 +345,31 @@ describe("renderTemplateInsertion", () => {
 		]);
 	});
 
+	// #795: a list marker hidden in a comment opens no item.
+	it.each([
+		["a hidden list marker", "- item"],
+		["the same comment without a marker", "x item"],
+	])("does not indent after a comment holding %s", (_name, hidden) => {
+		const doc = ["<!--", hidden, "-->", "", "  text"];
+		expect(apply(doc, 4, 6)).toEqual([...doc, ...fenced(""), ""]);
+	});
+
+	it.each([
+		["a list item", ["- item", "", "  text"]],
+		[
+			"a list item holding a comment",
+			["- item", "  <!--", "  - hidden", "  -->", "", "  text"],
+		],
+	])("keeps the continuation indent in %s", (_name, doc) => {
+		const last = doc.length - 1;
+		expect(apply(doc, last, 6)).toEqual([...doc, ...fenced("  ")]);
+	});
+
+	it("does not indent after a quoted comment holding a list marker", () => {
+		const doc = ["> <!--", "> - item", "> -->", ">", ">   text"];
+		expect(apply(doc, 4, 8)).toEqual([...doc, ...quoted("> ")]);
+	});
+
 	it("stays in the list item before the quote marker on its line", () => {
 		expect(apply(["- > Before"], 0, 2)).toEqual([
 			"- ",
