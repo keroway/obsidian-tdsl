@@ -2779,3 +2779,41 @@ describe("a new quote or list item ends the paragraph before a lone-tag HTML blo
 		expect(listTdslFenceRanges(lines)).toHaveLength(1);
 	});
 });
+
+describe("a list marker on an indented code line opens no item (#794)", () => {
+	const fence = ["      ~~~tdsl", "      body", "      ~~~"];
+
+	it.each([
+		["marker", ["    - item", "", ...fence], 3],
+		["plain text", ["    x item", "", ...fence], 3],
+		[
+			"quoted marker",
+			["> text", "> ", ">     - item", "> ", ...fence.map((l) => `> ${l}`)],
+			5,
+		],
+		[
+			"later line of code opened on a list marker line",
+			["-     code", "      - item", "", "        ~~~tdsl", "        ~~~"],
+			4,
+		],
+	])("finds no block: %s", (_, lines, cursor) => {
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, cursor)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it.each([
+		["real item", ["- item", "", "  ~~~tdsl", "  body", "  ~~~"]],
+		[
+			"item around a code line with a marker",
+			["- item", "", "      - code", "", "  ~~~tdsl", "  body", "  ~~~"],
+		],
+		[
+			"item whose content is indented code",
+			["-     code", "", "  ~~~tdsl", "  body", "  ~~~"],
+		],
+	])("keeps the block: %s", (_, lines) => {
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+	});
+});
