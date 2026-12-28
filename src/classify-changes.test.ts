@@ -50,8 +50,10 @@ describe("classify-changes.sh", () => {
 		[["esbuild.config.mjs"], ["lint", "build", "typos"]],
 		[["vitest.config.ts"], ["test", "lint", "typecheck", "typos"]],
 		// #756: 下の「型検査の対象」テストが tsconfig.json の include を検査する
-		[["tsconfig.json"], ["test", "lint", "typecheck"]],
-		[["biome.json"], ["lint"]],
+		// #789: この 3 パスはローカルの typos の検査対象なので CI でも起動する
+		[["tsconfig.json"], ["test", "lint", "typecheck", "typos"]],
+		[["biome.json"], ["lint", "typos"]],
+		[["LICENSE"], ["typos"]],
 		// #691: biome.json の vcs.useIgnoreFile で検査対象が変わる
 		[[".gitignore"], ["lint"]],
 		[["version-bump.mjs"], ["test", "lint", "typos"]],
@@ -91,7 +93,6 @@ describe("classify-changes.sh", () => {
 		"plans/001-foo.txt",
 		"docs/assets/preview-light.png",
 		".editorconfig",
-		"LICENSE",
 	])("%s は起動不要と確認済みなので何も起動しない", (file) => {
 		expect(classify([file])).toEqual([]);
 	});
@@ -110,6 +111,12 @@ describe("classify-changes.sh", () => {
 		]);
 		expect(classify(["biome.json", "scripts/capture-screenshots.sh"])).toEqual([
 			"lint",
+			"typos",
+		]);
+		expect(classify(["LICENSE", "tsconfig.json", "biome.json"])).toEqual([
+			"test",
+			"lint",
+			"typecheck",
 			"typos",
 		]);
 		expect(classify([".gitignore", "version-bump.mjs"])).toEqual([

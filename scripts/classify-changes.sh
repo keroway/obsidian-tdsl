@@ -57,10 +57,20 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 		test=true
 		lint=true
 		typecheck=true
+		typos=true
+		;;
+	# コメントや説明文を持ちうるので typos も起動する（#789）。
+	biome.json)
+		lint=true
+		typos=true
 		;;
 	# biome.json の vcs.useIgnoreFile により、.gitignore は Biome の検査対象を変える（#691）。
-	biome.json | .gitignore)
+	.gitignore)
 		lint=true
+		;;
+	# 本文は typos の検査対象。他の検査ジョブは不要（#789）。
+	LICENSE)
+		typos=true
 		;;
 	# src/version-bump.test.ts がこのスクリプトを子プロセスで実行して版同期を検査する（#622）。
 	version-bump.mjs)
@@ -104,7 +114,7 @@ while IFS= read -r file || [[ -n "${file}" ]]; do
 		typos=true
 		;;
 	# 検査ジョブの対象になく、起動する必要が無いと確認済みのパス。
-	.claude/* | plans/* | docs/* | .editorconfig | LICENSE)
+	.claude/* | plans/* | docs/* | .editorconfig)
 		;;
 	*)
 		all
