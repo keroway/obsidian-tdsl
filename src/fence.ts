@@ -1148,6 +1148,15 @@ function startsBlockHtml(line: string): boolean {
 }
 
 /**
+ * Whether `text` opens an HTML block that ends an open paragraph (CommonMark
+ * types 1 and 3-6; a lone tag, type 7, cannot). Type 2 (`<!--`) is left out: a
+ * line-start comment inside a code span is kept literal (#442).
+ */
+function interruptsAsHtmlBlock(text: string): boolean {
+	return rawHtmlBlockCloser(text) !== null || startsBlockHtml(text);
+}
+
+/**
  * CommonMark HTML block type 7: a line holding only a complete opening or
  * closing tag (any name except the type 1 raw tags) followed by whitespace
  * runs until the next blank line. Unlike type 6 it cannot interrupt a
@@ -1560,8 +1569,9 @@ function* scanFences(
 			for (let k = i + 1; k < lines.length; k++) {
 				const next = lines[k] ?? "";
 				// A blank line (quoted or not), a new quote, a new list item, a fence
-				// opener, a heading, a thematic break or a setext underline ends the
-				// paragraph; backticks in the fence body are code, not a span closer.
+				// opener, an HTML block, a heading, a thematic break or a setext
+				// underline ends the paragraph; backticks in the fence body are code,
+				// not a span closer.
 				const nextText = stripQuotes(next);
 				// A `>` indented 4+ columns past the container is paragraph text.
 				const literalQuote = isLiteralQuote(next, line, paragraphListColumn);
@@ -1583,6 +1593,9 @@ function* scanFences(
 						quoteDepth(next) === paragraphDepth &&
 						leadingColumns(nextText) >= paragraphListColumn) ||
 					parseOpenFence(lines, k, opaque) !== null ||
+					(!literalQuote &&
+						interruptsAsHtmlBlock(htmlBlockText(lines, k, opaque).text) &&
+						!isLazyListLine(next, item.depth, item.column)) ||
 					(ATX_HEADING_RE.test(htmlBlockText(lines, k, opaque).text) &&
 						!isLazyListLine(next, paragraphDepth, paragraphListColumn))
 				) {

@@ -2606,6 +2606,64 @@ describe("code span does not cross a quoted blank line or a sibling list item (#
 	});
 });
 
+describe("code span does not cross an interrupting HTML block (#793)", () => {
+	const rest = [
+		"",
+		"~~~tdsl",
+		"body",
+		"~~~",
+		"%%",
+		"",
+		"~~~tdsl",
+		"real",
+		"~~~",
+	];
+
+	it.each([
+		["type 6", "<div>`</div>"],
+		["raw pre", "<pre>`</pre>"],
+		["processing instruction", "<? ` ?>"],
+		["list continuation", "  <div>`</div>"],
+	])("keeps the Obsidian comment open: %s", (_, html) => {
+		const lines = ["text ` %%", html, ...rest];
+
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 8, closeLine: 10 },
+		]);
+		expect(findTdslFenceAtCursor(lines, 4).status).toBe("not-in-block");
+		expect(findTdslFenceAtCursor(lines, 9).status).toBe("found");
+	});
+
+	it.each([
+		["inline tag", "<span>`</span>"],
+		["indented continuation", "    <div>`</div>"],
+		["indented literal quote", "    > <div>`</div>"],
+	])("keeps the span inside the paragraph: %s", (_, closing) => {
+		const lines = ["text ` %%", closing, ...rest];
+
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 3, closeLine: 5 },
+		]);
+		expect(findTdslFenceAtCursor(lines, 4).status).toBe("found");
+	});
+
+	it("keeps the span on a lazy `2.` line in a quote inside a list item", () => {
+		const lines = [
+			"- > text ` %%",
+			"  > 2. <div>`</div>",
+			"  >",
+			"  > ~~~tdsl",
+			"  > timeline {}",
+			"  > ~~~",
+		];
+
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 3, closeLine: 5 },
+		]);
+		expect(findTdslFenceAtCursor(lines, 4).status).toBe("found");
+	});
+});
+
 describe("code span does not cross the start of a quote (#785)", () => {
 	const fence = ["~~~tdsl", "timeline {}", "~~~", "-->"];
 
