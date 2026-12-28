@@ -1559,9 +1559,9 @@ function* scanFences(
 			if (onHeading) return false;
 			for (let k = i + 1; k < lines.length; k++) {
 				const next = lines[k] ?? "";
-				// A blank line (quoted or not), a new list item, a fence opener, a
-				// heading, a thematic break or a setext underline ends the paragraph;
-				// backticks in the fence body are code, not a span closer.
+				// A blank line (quoted or not), a new quote, a new list item, a fence
+				// opener, a heading, a thematic break or a setext underline ends the
+				// paragraph; backticks in the fence body are code, not a span closer.
 				const nextText = stripQuotes(next);
 				// A `>` indented 4+ columns past the container is paragraph text.
 				const literalQuote = isLiteralQuote(next, line, paragraphListColumn);
@@ -1571,6 +1571,10 @@ function* scanFences(
 						: { depth: paragraphDepth, column: paragraphListColumn };
 				if (
 					BLANK_LINE_RE.test(literalQuote ? next : nextText) ||
+					// Deeper than both this line and the paragraph: a quote starts
+					// there (#785). A lazy line may be shallower than the paragraph.
+					(!literalQuote &&
+						quoteDepth(next) > Math.max(quoteDepth(line), item.depth)) ||
 					(!literalQuote && startsListItem(next, item.depth, item.column)) ||
 					THEMATIC_BREAK_RE.test(nextText) ||
 					(THEMATIC_BREAK_RE.test(htmlBlockText(lines, k, opaque).text) &&
