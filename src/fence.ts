@@ -1595,7 +1595,7 @@ function* scanFences(
 					parseOpenFence(lines, k, opaque) !== null ||
 					(!literalQuote &&
 						interruptsAsHtmlBlock(htmlBlockText(lines, k, opaque).text) &&
-						!isLazyListLine(next, paragraphDepth, paragraphListColumn)) ||
+						!isLazyListLine(next, item.depth, item.column)) ||
 					(ATX_HEADING_RE.test(htmlBlockText(lines, k, opaque).text) &&
 						!isLazyListLine(next, paragraphDepth, paragraphListColumn))
 				) {

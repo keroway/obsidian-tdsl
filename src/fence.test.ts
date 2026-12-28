@@ -2646,6 +2646,22 @@ describe("code span does not cross an interrupting HTML block (#793)", () => {
 		]);
 		expect(findTdslFenceAtCursor(lines, 4).status).toBe("found");
 	});
+
+	it("keeps the span on a lazy `2.` line in a quote inside a list item", () => {
+		const lines = [
+			"- > text ` %%",
+			"  > 2. <div>`</div>",
+			"  >",
+			"  > ~~~tdsl",
+			"  > timeline {}",
+			"  > ~~~",
+		];
+
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 3, closeLine: 5 },
+		]);
+		expect(findTdslFenceAtCursor(lines, 4).status).toBe("found");
+	});
 });
 
 describe("code span does not cross the start of a quote (#785)", () => {
