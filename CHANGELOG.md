@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Tooltip** — in the fullscreen preview, a tooltip near the right edge is now kept inside the visible area ([#804](https://github.com/keroway/obsidian-tdsl/issues/804))
 - **PNG export** — the temporary object URL is now released when setting up the image throws synchronously ([#801](https://github.com/keroway/obsidian-tdsl/issues/801))
 - **Templates** — a list marker inside an HTML comment no longer indents a template inserted after the comment ([#795](https://github.com/keroway/obsidian-tdsl/issues/795))
 - **Editor** — a list marker inside an indented code block is no longer read as a list item, so a `~~~tdsl` example in indented code after it is no longer treated as a block by formatting, lint fixes and highlighting ([#794](https://github.com/keroway/obsidian-tdsl/issues/794))

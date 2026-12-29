@@ -57,10 +57,17 @@ export function placeTooltip(
 	const rect = wrapper.getBoundingClientRect();
 	const y = wrapper.scrollTop - rect.top;
 	// Only the fullscreen preview clips; the inline one scrolls.
-	const visibleBottom = wrapper.classList.contains("tdsl-fullscreen-preview")
+	const clips = wrapper.classList.contains("tdsl-fullscreen-preview");
+	const visibleBottom = clips
 		? wrapper.scrollTop + wrapper.clientHeight
 		: Number.POSITIVE_INFINITY;
-	tooltip.style.left = `${anchor.left - rect.left + wrapper.scrollLeft + dx}px`;
+	let left = anchor.left - rect.left + wrapper.scrollLeft + dx;
+	if (clips) {
+		const maxLeft =
+			wrapper.scrollLeft + wrapper.clientWidth - tooltip.offsetWidth;
+		left = Math.max(wrapper.scrollLeft, Math.min(left, maxLeft));
+	}
+	tooltip.style.left = `${left}px`;
 	tooltip.style.top = `${tooltipTop(
 		anchor.top + y - gap,
 		anchor.bottom + y + gap,
