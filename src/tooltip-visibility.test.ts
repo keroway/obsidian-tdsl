@@ -24,24 +24,41 @@ describe("tooltipTop (#670)", () => {
 });
 
 describe("placeTooltip (#670)", () => {
-	const place = (classes: string[]) => {
-		const tooltip = { offsetHeight: 80, style: { left: "", top: "" } };
+	const place = (classes: string[], clientX = 110, scrollLeft = 0) => {
+		const tooltip = {
+			offsetWidth: 120,
+			offsetHeight: 80,
+			style: { left: "", top: "" },
+		};
 		const wrapper = {
 			getBoundingClientRect: () => ({ left: 10, top: 20 }),
 			classList: { contains: (c: string) => classes.includes(c) },
-			scrollLeft: 0,
+			scrollLeft,
 			scrollTop: 0,
+			clientWidth: 400,
 			clientHeight: 300,
 		};
 		placeTooltip(
 			tooltip as unknown as HTMLElement,
 			wrapper as unknown as HTMLElement,
-			{ left: 110, top: 300, bottom: 300 },
+			{ left: clientX, top: 300, bottom: 300 },
 			12,
 			12,
 		);
 		return tooltip.style;
 	};
+
+	it.each([
+		["pulls it back inside the right edge", 405, "280px"],
+		["keeps it inside the left edge", -20, "0px"],
+		["leaves it alone in the middle", 200, "202px"],
+	])("fullscreen preview %s (#804)", (_name, clientX, left) => {
+		expect(place(["tdsl-fullscreen-preview"], clientX).left).toBe(left);
+	});
+
+	it("keeps the scroll offset and does not clamp inline (#804)", () => {
+		expect(place([], 405, 50).left).toBe("457px");
+	});
 
 	it("flips above the pointer at the bottom of the fullscreen preview", () => {
 		expect(place(["tdsl-fullscreen-preview"])).toEqual({
