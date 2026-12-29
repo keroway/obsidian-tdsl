@@ -28,31 +28,38 @@ export function svgToPngBlob(
 	return new Promise((resolve, reject) => {
 		const blob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
 		const url = deps.createObjectUrl(blob);
-		const img = deps.createImage();
-		img.onload = () => {
-			try {
-				const canvas = deps.createCanvas();
-				canvas.width = img.naturalWidth || img.width || 800;
-				canvas.height = img.naturalHeight || img.height || 400;
-				const ctx = canvas.getContext("2d");
-				if (!ctx) {
-					throw new Error("2D canvas context is unavailable");
+		// A synchronous throw while setting up the image means neither handler
+		// will run, so the URL has to be released here.
+		try {
+			const img = deps.createImage();
+			img.onload = () => {
+				try {
+					const canvas = deps.createCanvas();
+					canvas.width = img.naturalWidth || img.width || 800;
+					canvas.height = img.naturalHeight || img.height || 400;
+					const ctx = canvas.getContext("2d");
+					if (!ctx) {
+						throw new Error("2D canvas context is unavailable");
+					}
+					ctx.drawImage(img, 0, 0);
+					canvas.toBlob((result) => {
+						if (result) resolve(result);
+						else reject(new Error("canvas.toBlob failed"));
+					}, "image/png");
+				} catch (err) {
+					reject(err instanceof Error ? err : new Error(String(err)));
+				} finally {
+					deps.revokeObjectUrl(url);
 				}
-				ctx.drawImage(img, 0, 0);
-				canvas.toBlob((result) => {
-					if (result) resolve(result);
-					else reject(new Error("canvas.toBlob failed"));
-				}, "image/png");
-			} catch (err) {
-				reject(err instanceof Error ? err : new Error(String(err)));
-			} finally {
+			};
+			img.onerror = () => {
 				deps.revokeObjectUrl(url);
-			}
-		};
-		img.onerror = () => {
+				reject(new Error("SVG image failed to load"));
+			};
+			img.src = url;
+		} catch (err) {
 			deps.revokeObjectUrl(url);
-			reject(new Error("SVG image failed to load"));
-		};
-		img.src = url;
+			reject(err instanceof Error ? err : new Error(String(err)));
+		}
 	});
 }

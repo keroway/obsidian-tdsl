@@ -113,7 +113,7 @@ describe("svgToPngBlob", () => {
 		const blob = await svgToPngBlob("<svg />", deps);
 
 		expect(blob.type).toBe("image/png");
-		expect(revokeObjectUrl).toHaveBeenCalledWith("blob:fake");
+		expect(revokeObjectUrl).toHaveBeenCalledExactlyOnceWith("blob:fake");
 	});
 
 	it("sizes the canvas from the image's natural dimensions", async () => {
@@ -134,13 +134,16 @@ describe("svgToPngBlob", () => {
 	});
 
 	it("rejects when the SVG fails to load as an image", async () => {
+		const revokeObjectUrl = vi.fn();
 		const deps = makeDeps({
 			createImage: () => new FakeImage("error") as unknown as HTMLImageElement,
+			revokeObjectUrl,
 		});
 
 		await expect(svgToPngBlob("<svg />", deps)).rejects.toThrow(
 			"SVG image failed to load",
 		);
+		expect(revokeObjectUrl).toHaveBeenCalledExactlyOnceWith("blob:fake");
 	});
 
 	it("rejects when a 2D canvas context is unavailable", async () => {
@@ -163,6 +166,37 @@ describe("svgToPngBlob", () => {
 		await expect(svgToPngBlob("<svg />", deps)).rejects.toThrow(
 			"canvas.toBlob failed",
 		);
+	});
+
+	it("revokes the object URL once when createImage throws synchronously", async () => {
+		const failure = new Error("injected createImage failure");
+		const revokeObjectUrl = vi.fn();
+		const deps = makeDeps({
+			createImage: () => {
+				throw failure;
+			},
+			revokeObjectUrl,
+		});
+
+		await expect(svgToPngBlob("<svg />", deps)).rejects.toBe(failure);
+		expect(revokeObjectUrl).toHaveBeenCalledExactlyOnceWith("blob:fake");
+	});
+
+	it("revokes the object URL once when the src setter throws before any event", async () => {
+		const failure = new Error("injected src failure");
+		const revokeObjectUrl = vi.fn();
+		const deps = makeDeps({
+			createImage: () =>
+				({
+					set src(_value: string) {
+						throw failure;
+					},
+				}) as unknown as HTMLImageElement,
+			revokeObjectUrl,
+		});
+
+		await expect(svgToPngBlob("<svg />", deps)).rejects.toBe(failure);
+		expect(revokeObjectUrl).toHaveBeenCalledExactlyOnceWith("blob:fake");
 	});
 
 	it("rejects and revokes the object URL when drawImage throws after the executor returns", async () => {
