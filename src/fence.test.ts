@@ -2834,7 +2834,18 @@ describe("a thematic break is not a list item for a quote marker (#815)", () => 
 		});
 	});
 
-	it("keeps a quote inside a real list item", () => {
-		expect(listTdslFenceRanges(["- - item", "", ...fence(4)])).toHaveLength(1);
+	it.each([
+		["shallower than the item content", ["- item", " - - -", ""]],
+		["after a blank line", ["- item", "", "***", ""]],
+	])("finds no block after a break ends the list: %s", (_, head) => {
+		expect(listTdslFenceRanges([...head, ...fence(4)])).toEqual([]);
+	});
+
+	it.each([
+		["nested item", ["- - item", ""]],
+		["break inside the item", ["- item", "", "  - - -", ""]],
+		["break ending only the inner item", ["- - item", "  - - -", ""]],
+	])("keeps a quote inside a real list item: %s", (_, head) => {
+		expect(listTdslFenceRanges([...head, ...fence(4)])).toHaveLength(1);
 	});
 });
