@@ -6,6 +6,11 @@ import {
 	renderTemplateSnippet,
 	TIMELINE_TEMPLATES,
 } from "./templates";
+import {
+	collectIgnoredDirectives,
+	parseRenderDirectives,
+	resolveRenderOptions,
+} from "./utils";
 
 describe("TIMELINE_TEMPLATES", () => {
 	it("offers several templates with unique ids", () => {
@@ -66,6 +71,54 @@ describe("TIMELINE_TEMPLATES", () => {
 				}
 			}
 		}
+	});
+});
+
+// `//!` lines are comments to the compiler, so a lost or misspelled one still
+// renders without diagnostics. Pin what each template resolves to (#809).
+describe("template render directives (#809)", () => {
+	const resolve = (source: string) =>
+		resolveRenderOptions(parseRenderDirectives(source));
+	const expected: Record<
+		string,
+		{ grid: string; events: boolean; table: boolean }
+	> = {
+		history: { grid: "none", events: false, table: false },
+		project: { grid: "year", events: true, table: false },
+		biography: { grid: "none", events: false, table: false },
+		reading: { grid: "none", events: false, table: true },
+	};
+	const body = (id: string) =>
+		TIMELINE_TEMPLATES.find((t) => t.id === id)?.body ?? "";
+
+	it("has an expectation for every template", () => {
+		expect(TIMELINE_TEMPLATES.map((t) => t.id)).toEqual(Object.keys(expected));
+	});
+
+	it.each(TIMELINE_TEMPLATES)("resolves $id as intended", (t) => {
+		expect(collectIgnoredDirectives(t.body)).toEqual([]);
+		expect(resolve(t.body)).toMatchObject(expected[t.id] ?? {});
+	});
+
+	const directives = [
+		["project", "grid"],
+		["project", "events"],
+		["reading", "table"],
+	];
+
+	it.each(directives)("detects a missing line: %s %s", (id, key) => {
+		const source = body(id);
+		const broken = source.replace(new RegExp(`^//! ${key}:.*\\n`, "m"), "");
+		expect(broken).not.toBe(source);
+		expect(resolve(broken)).not.toMatchObject(expected[id] ?? {});
+	});
+
+	it.each(directives)("detects a misspelled key: %s %s", (id, key) => {
+		const source = body(id);
+		const broken = source.replace(`//! ${key}:`, `//! ${key}x:`);
+		expect(broken).not.toBe(source);
+		expect(collectIgnoredDirectives(broken)).toHaveLength(1);
+		expect(resolve(broken)).not.toMatchObject(expected[id] ?? {});
 	});
 });
 
