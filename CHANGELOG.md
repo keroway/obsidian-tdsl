@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — an HTML comment opened in a quote behind a list marker (`- > <!--`) now ends where the quote does, so a `~~~tdsl` block after it in the same list item is found by formatting, lint fixes and highlighting ([#816](https://github.com/keroway/obsidian-tdsl/issues/816))
 - **Editor** — a `- - -` or `* * *` thematic break is no longer read as a list item, so a quoted `~~~tdsl` example in indented code after it is no longer treated as a block by formatting, lint fixes and highlighting ([#815](https://github.com/keroway/obsidian-tdsl/issues/815))
 - **Tooltip** — in the fullscreen preview, a tooltip near the right edge is now kept inside the visible area ([#804](https://github.com/keroway/obsidian-tdsl/issues/804))
 - **PNG export** — the temporary object URL is now released when setting up the image throws synchronously ([#801](https://github.com/keroway/obsidian-tdsl/issues/801))
