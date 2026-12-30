@@ -349,7 +349,7 @@ The plugin is not yet listed in the Obsidian Community Plugin directory. Once pu
 3. Copy the three downloaded files into that directory.
 4. In Obsidian: **Settings → Community plugins → Installed plugins** → enable **Timeline DSL**
 
-> Requires Obsidian ≥ 1.4.0.
+> Requires Obsidian ≥ 1.4.0. Reloading settings changed outside Obsidian (for example by a sync service) requires Obsidian ≥ 1.5.7.
 
 ### Manual installation (development build)
 
@@ -370,7 +370,7 @@ The plugin is not yet listed in the Obsidian Community Plugin directory. Once pu
 
 4. In Obsidian: **Settings → Community plugins → Installed plugins** → enable **Timeline DSL**
 
-> Requires Obsidian ≥ 1.4.0.
+> Requires Obsidian ≥ 1.4.0. Reloading settings changed outside Obsidian (for example by a sync service) requires Obsidian ≥ 1.5.7.
 
 ## Development
 

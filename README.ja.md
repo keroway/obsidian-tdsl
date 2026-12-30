@@ -341,7 +341,7 @@ Wikidata 連携が必要な場合は、[tdsl CLI](https://github.com/keroway/tim
 3. ダウンロードした 3 ファイルをそのディレクトリにコピー。
 4. Obsidian で **設定 → コミュニティプラグイン → インストール済みプラグイン** から **Timeline DSL** を有効化
 
-> Obsidian 1.4.0 以上が必要です。
+> Obsidian 1.4.0 以上が必要です。Obsidian の外で変更された設定（同期サービスなど）の再読み込みは、Obsidian 1.5.7 以降で有効です。
 
 ### 手動インストール（開発ビルド）
 
@@ -362,7 +362,7 @@ Wikidata 連携が必要な場合は、[tdsl CLI](https://github.com/keroway/tim
 
 4. Obsidian で **設定 → コミュニティプラグイン → インストール済みプラグイン** から **Timeline DSL** を有効化
 
-> Obsidian 1.4.0 以上が必要です。
+> Obsidian 1.4.0 以上が必要です。Obsidian の外で変更された設定（同期サービスなど）の再読み込みは、Obsidian 1.5.7 以降で有効です。
 
 ## 開発
 
