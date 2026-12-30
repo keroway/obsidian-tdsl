@@ -1639,8 +1639,9 @@ function* scanFences(
 		};
 		state = advanceInlineState(line, state, laterCloser);
 		if (!wasComment && state.comment) {
-			commentDepth = quoteDepth(line);
 			const opener = htmlBlockText(lines, i, opaque);
+			// Includes a quote opened behind the list marker (`- > <!--`, #816).
+			commentDepth = opener.depth;
 			commentListColumn = opener.listColumn;
 			commentListQuoteDepth = opener.listQuoteDepth;
 		}

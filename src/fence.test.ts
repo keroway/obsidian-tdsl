@@ -2719,6 +2719,28 @@ describe("HTML comment opened in a quote behind a list marker (#717)", () => {
 	});
 });
 
+describe("HTML comment in a quote behind a list marker ends with the quote (#816)", () => {
+	it.each(["- > <!--", "- - > <!--", "> - > <!--"])(
+		"%s: finds the fence after the quote, inside the same item",
+		(opener) => {
+			const indent = opener.startsWith("> ")
+				? ">   "
+				: " ".repeat(opener.indexOf(">"));
+			const lines = [opener, `${indent}~~~tdsl`, `${indent}x`, `${indent}~~~`];
+			expect(listTdslFenceRanges(lines)).toMatchObject([
+				{ openLine: 1, closeLine: 3 },
+			]);
+			expect(findTdslFenceAtCursor(lines, 2).status).toBe("found");
+		},
+	);
+
+	it("keeps hiding the fence while the lines stay in the quote", () => {
+		const lines = ["- > <!--", "  > ~~~tdsl", "  > x", "  > ~~~"];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 2).status).toBe("not-in-block");
+	});
+});
+
 describe("a quoted blank line ends the paragraph before a lone-tag HTML block (#776)", () => {
 	const body = ["~~~tdsl", "timeline {}", "~~~", "</custom>"];
 	const quoted = body.map((line) => `> ${line}`);
