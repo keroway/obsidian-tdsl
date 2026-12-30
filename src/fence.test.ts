@@ -2391,6 +2391,32 @@ describe("HTML opened behind list, quote and child list markers (#718)", () => {
 	});
 });
 
+describe("leaving the quoted child list ends its HTML block (#817)", () => {
+	it.each(["pre", "div"])("finds the fence after %s", (tag) => {
+		const lines = [`- > - <${tag}>`, "  > ~~~tdsl", "  > x", "  > ~~~"];
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 1, closeLine: 3 },
+		]);
+		expect(findTdslFenceAtCursor(lines, 2)).toMatchObject({
+			status: "found",
+		});
+	});
+
+	it.each(["pre", "div"])(
+		"keeps %s open on lines indented into the child list",
+		(tag) => {
+			const lines = [
+				`- > - <${tag}>`,
+				"  >   body",
+				"  >   ~~~tdsl",
+				"  >   x",
+				"  >   ~~~",
+			];
+			expect(listTdslFenceRanges(lines)).toEqual([]);
+		},
+	);
+});
+
 describe("indented code directly after a raw HTML block (#764)", () => {
 	const code = ["    <!--", "", "~~~tdsl", "body", "~~~"];
 
