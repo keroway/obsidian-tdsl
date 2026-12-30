@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Directives** — `//!` directives that are ignored (unknown keys, invalid values, a missing colon) are now listed as warnings with their line and column ([#517](https://github.com/keroway/obsidian-tdsl/issues/517), [#534](https://github.com/keroway/obsidian-tdsl/issues/534), [#544](https://github.com/keroway/obsidian-tdsl/issues/544), [#555](https://github.com/keroway/obsidian-tdsl/issues/555), [#569](https://github.com/keroway/obsidian-tdsl/issues/569))
+- **Directives** — `//!` directives that are ignored (unknown keys, invalid values, a missing colon after a known key) are now listed as warnings with their line and column ([#517](https://github.com/keroway/obsidian-tdsl/issues/517), [#534](https://github.com/keroway/obsidian-tdsl/issues/534), [#544](https://github.com/keroway/obsidian-tdsl/issues/544), [#555](https://github.com/keroway/obsidian-tdsl/issues/555), [#569](https://github.com/keroway/obsidian-tdsl/issues/569))
 - **Directives** — `//! scale: auto`, `//! theme: auto` and `//! layout_style: auto` return a single block to the automatic value when the matching default setting is fixed ([#669](https://github.com/keroway/obsidian-tdsl/issues/669))
 - **Pan/zoom** — timelines can be zoomed, panned and reset with the keyboard (`+` / `-`, arrow keys, `0`) after focusing them ([#752](https://github.com/keroway/obsidian-tdsl/issues/752))
 
