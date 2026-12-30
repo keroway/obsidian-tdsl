@@ -2817,3 +2817,35 @@ describe("a list marker on an indented code line opens no item (#794)", () => {
 		expect(listTdslFenceRanges(lines)).toHaveLength(1);
 	});
 });
+
+describe("a thematic break is not a list item for a quote marker (#815)", () => {
+	const fence = (indent: number) =>
+		["> ~~~tdsl", "> x", "> ~~~"].map((l) => " ".repeat(indent) + l);
+
+	it.each(
+		["- - -", "* * *", "***"].flatMap((rule) =>
+			[4, 5, 6].map((indent) => [rule, indent] as const),
+		),
+	)("finds no block after %s at indent %i", (rule, indent) => {
+		const lines = [rule, "", ...fence(indent)];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 3)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it.each([
+		["shallower than the item content", ["- item", " - - -", ""]],
+		["after a blank line", ["- item", "", "***", ""]],
+	])("finds no block after a break ends the list: %s", (_, head) => {
+		expect(listTdslFenceRanges([...head, ...fence(4)])).toEqual([]);
+	});
+
+	it.each([
+		["nested item", ["- - item", ""]],
+		["break inside the item", ["- item", "", "  - - -", ""]],
+		["break ending only the inner item", ["- - item", "  - - -", ""]],
+	])("keeps a quote inside a real list item: %s", (_, head) => {
+		expect(listTdslFenceRanges([...head, ...fence(4)])).toHaveLength(1);
+	});
+});

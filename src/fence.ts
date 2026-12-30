@@ -351,13 +351,26 @@ function isQuoteMarkerInCode(
 	const indent = leadingColumns(lines[index] ?? "");
 	if (indent < 4) return false;
 	let limit = indent;
+	// A thematic break ends the items whose content column is past it (#815).
+	let ceiling = Number.POSITIVE_INFINITY;
 	for (let k = index - 1; k >= 0 && limit > 0; k--) {
 		const line = lines[k] ?? "";
 		if (line.trim() === "" || opaque?.has(k)) continue;
+		// `- - -` is a thematic break, not a list item.
+		const isBreak = THEMATIC_BREAK_RE.test(line);
+		if (isBreak) ceiling = Math.min(ceiling, leadingColumns(line));
 		if (leadingColumns(line) >= limit) continue;
-		if (LIST_MARKER_RE.test(line) && !opaque?.has(codeLineMark(k))) {
-			const column = listContentColumn(line) ?? textColumns(line.trimEnd()) + 1;
-			return indent - column >= 4;
+		if (
+			!isBreak &&
+			LIST_MARKER_RE.test(line) &&
+			!opaque?.has(codeLineMark(k))
+		) {
+			const inner = listContentColumn(line) ?? textColumns(line.trimEnd()) + 1;
+			// `- - item`: the outer item may survive a break that ends the inner one.
+			const head = LIST_ITEM_HEAD_RE.exec(line)?.[0];
+			const column =
+				inner <= ceiling || head === undefined ? inner : textColumns(head);
+			if (column <= ceiling) return indent - column >= 4;
 		}
 		limit = leadingColumns(line);
 	}
