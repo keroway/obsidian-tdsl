@@ -355,7 +355,12 @@ function isQuoteMarkerInCode(
 		const line = lines[k] ?? "";
 		if (line.trim() === "" || opaque?.has(k)) continue;
 		if (leadingColumns(line) >= limit) continue;
-		if (LIST_MARKER_RE.test(line) && !opaque?.has(codeLineMark(k))) {
+		// `- - -` is a thematic break, not a list item (#815).
+		if (
+			LIST_MARKER_RE.test(line) &&
+			!THEMATIC_BREAK_RE.test(line) &&
+			!opaque?.has(codeLineMark(k))
+		) {
 			const column = listContentColumn(line) ?? textColumns(line.trimEnd()) + 1;
 			return indent - column >= 4;
 		}
