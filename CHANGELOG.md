@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — in a quoted `~~~tdsl` block, a tab right after `>` now counts its full width, so a body `~~~` line indented 4 or more columns no longer ends the block early for formatting, lint fixes and highlighting ([#821](https://github.com/keroway/obsidian-tdsl/issues/821))
 - **Editor** — a `<pre>` or `<div>` block opened in a child list inside a quote (`- > - <pre>`) now ends where the child list does, so a `~~~tdsl` block after it in the same quote is found by formatting, lint fixes and highlighting ([#817](https://github.com/keroway/obsidian-tdsl/issues/817))
 - **Editor** — an HTML comment opened in a quote behind a list marker (`- > <!--`) now ends where the quote does, so a `~~~tdsl` block after it in the same list item is found by formatting, lint fixes and highlighting ([#816](https://github.com/keroway/obsidian-tdsl/issues/816))
 - **Editor** — a `- - -` or `* * *` thematic break is no longer read as a list item, so a quoted `~~~tdsl` example in indented code after it is no longer treated as a block by formatting, lint fixes and highlighting ([#815](https://github.com/keroway/obsidian-tdsl/issues/815))

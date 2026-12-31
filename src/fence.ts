@@ -703,7 +703,12 @@ function findClose(
 				listIndent,
 				quotedColumn === null
 					? undefined
-					: { indent: leadingColumns(stripQuotes(line)), column: quotedColumn },
+					: {
+							// Measured from the line's own columns: `stripQuotes` drops a
+							// tab after `>` whole, losing the columns it covers (#821).
+							indent: columnsAfterQuotes(line, quoteDepth(line)),
+							column: quotedColumn,
+						},
 			)
 		) {
 			return { closeLine: j, end: j + 1 };

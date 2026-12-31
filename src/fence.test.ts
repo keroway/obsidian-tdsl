@@ -2897,3 +2897,26 @@ describe("a thematic break is not a list item for a quote marker (#815)", () => 
 		expect(listTdslFenceRanges([...head, ...fence(4)])).toHaveLength(1);
 	});
 });
+
+describe("a tab after a quote marker counts its columns for a close fence (#821)", () => {
+	it.each([
+		["tab and two spaces", ">\t  ~~~"],
+		["five spaces", ">     ~~~"],
+	])("keeps a fence 4 columns in as body: %s", (_, line) => {
+		const lines = ["> ~~~tdsl", "> x", line, "> y", "> ~~~"];
+		const range = { openLine: 0, closeLine: 4, prefix: "> " };
+		expect(listTdslFenceRanges(lines)).toEqual([range]);
+		expect(findTdslFenceAtCursor(lines, 3)).toEqual({ status: "found", range });
+	});
+
+	it.each([
+		["tab and one space", ">\t ~~~"],
+		["four spaces", ">    ~~~"],
+		["tab alone", ">\t~~~"],
+	])("closes on a fence up to 3 columns in: %s", (_, line) => {
+		const lines = ["> ~~~tdsl", "> x", line, "> y", "> ~~~"];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 0, closeLine: 2, prefix: "> " },
+		]);
+	});
+});
