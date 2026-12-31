@@ -250,6 +250,10 @@ In addition to the Markdown code-block preview, the plugin adds three commands t
 
 `Format current tdsl block` and `Fix lint issues in current tdsl block` keep comments and `//!` directives, but may move them: a comment inside a block can end up after it, and trailing comments can be joined onto one line. If the result would no longer parse (for example, a multi-line `/* */` comment joined behind a `//` comment), the block is left unchanged and a notice is shown.
 
+### Lint warnings
+
+After a timeline is rendered, the plugin lints the block and lists any issues below the diagram, for example `⚠ [missing_id] Line 3: …`. Clicking `Line N` while the note is open in the editor moves the cursor to that line. A warning ending in `✏` is auto-fixable: put the cursor inside the block and run `Fix lint issues in current tdsl block`.
+
 ### Timeline toolbar
 
 Every rendered timeline shows a toolbar (`role="toolbar"`) with these actions:
