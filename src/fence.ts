@@ -237,6 +237,24 @@ function listContentColumn(text: string): number | null {
 	return head ? textColumns(head[0]) : null;
 }
 
+/**
+ * Deepest content column, at most `maxColumn`, among the items opened on `line`
+ * outside its innermost one (`- - item`), or 0 when none fits (#822).
+ */
+function outerItemColumn(line: string, maxColumn: number): number {
+	const inner = listContentColumn(line) ?? 0;
+	let head = "";
+	let column = 0;
+	for (;;) {
+		const next = LIST_ITEM_HEAD_RE.exec(line.slice(head.length))?.[0];
+		if (next === undefined) return column;
+		head += next;
+		const width = textColumns(head);
+		if (width > maxColumn || width >= inner) return column;
+		column = width;
+	}
+}
+
 /** Removes leading blockquote markers (and one optional space after each). */
 function stripQuotes(line: string): string {
 	return line.replace(/^(?:[ \t]*>[ \t]?)+/, "");
@@ -324,6 +342,9 @@ function enclosingListColumn(
 			// marker (`-` alone): content starts one column after it.
 			const column = listContentColumn(line) ?? textColumns(line.trimEnd()) + 1;
 			if (column <= maxColumn) return column;
+			// The inner item has ended; one outside it on this line may not have.
+			const outer = outerItemColumn(line, maxColumn);
+			if (outer > 0) return outer;
 			limit = width;
 		} else if (
 			(k > 0 && BLANK_LINE_RE.test(textAt(k - 1))) ||
