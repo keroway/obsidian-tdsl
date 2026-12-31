@@ -2922,6 +2922,61 @@ describe("a thematic break is not a list item for a quote marker (#815)", () => 
 	});
 });
 
+describe("a tab after a quote marker counts its columns for a close fence (#821)", () => {
+	it.each([
+		["tab and two spaces", ">\t  ~~~"],
+		["five spaces", ">     ~~~"],
+	])("keeps a fence 4 columns in as body: %s", (_, line) => {
+		const lines = ["> ~~~tdsl", "> x", line, "> y", "> ~~~"];
+		const range = { openLine: 0, closeLine: 4, prefix: "> " };
+		expect(listTdslFenceRanges(lines)).toEqual([range]);
+		expect(findTdslFenceAtCursor(lines, 3)).toEqual({ status: "found", range });
+	});
+
+	it.each([
+		["fence on the marker line", [">\t- ~~~tdsl", ">\t  x", ">\t    ~~~"]],
+		[
+			"fence on a continuation line",
+			[">\t- item", ">\t  ~~~tdsl", ">\t  x", ">\t    ~~~"],
+		],
+	])("counts the tab in a quoted item's column too: %s", (_, lines) => {
+		expect(listTdslFenceRanges(lines).map((r) => r.closeLine)).toEqual([
+			lines.length - 1,
+		]);
+	});
+
+	it.each([
+		["tab and one space", ">\t ~~~"],
+		["four spaces", ">    ~~~"],
+		["tab alone", ">\t~~~"],
+	])("closes on a fence up to 3 columns in: %s", (_, line) => {
+		const lines = ["> ~~~tdsl", "> x", line, "> y", "> ~~~"];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 0, closeLine: 2, prefix: "> " },
+		]);
+	});
+
+	it.each([
+		["comment", ">\t  <!--"],
+		["raw HTML", ">\t  <pre>"],
+		["block HTML", ">\t  <div>"],
+	])("ends a quoted item's %s where the item ends", (_, opener) => {
+		const lines = [">\t- item", opener, "> ~~~tdsl", "> x", "> ~~~"];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 2, closeLine: 4, prefix: "> " },
+		]);
+	});
+
+	it.each([
+		["comment", ">\t- <!--"],
+		["raw HTML", ">\t- <pre>"],
+		["block HTML", ">\t- <div>"],
+	])("keeps a fence inside a quoted item's %s as body", (_, opener) => {
+		const lines = [opener, ">\t  ~~~tdsl", ">\t  x", ">\t  ~~~"];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+});
+
 describe("a thematic break ending only the inner item keeps the outer one (#822)", () => {
 	const fence = (indent: number) =>
 		["~~~tdsl", "x", "~~~"].map((l) => " ".repeat(indent) + l);
