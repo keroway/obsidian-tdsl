@@ -1119,7 +1119,7 @@ function htmlBlockText(
 	const line = lines[index] ?? "";
 	const depth = quoteDepth(line);
 	// Resolve the list inside the blockquote (`> - <pre>`, #500).
-	const text = stripQuotes(line);
+	const text = textAfterQuotes(line);
 	const headLength = htmlListHeadLength(text);
 	if (headLength > 0) {
 		const rest = text.slice(headLength);
@@ -1187,11 +1187,7 @@ function leavesQuotedList(
 
 /** Indent of `line` as measured against the list item holding an HTML block. */
 function htmlItemIndent(line: string, listQuoteDepth: number | null): number {
-	return leadingColumns(
-		listQuoteDepth === null
-			? stripQuotes(line)
-			: stripQuoteDepth(line, listQuoteDepth),
-	);
+	return leadingColumns(textAfterQuotes(line, listQuoteDepth ?? undefined));
 }
 
 function closesRawHtml(line: string, closer: string): boolean {

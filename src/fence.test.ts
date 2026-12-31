@@ -2955,4 +2955,24 @@ describe("a tab after a quote marker counts its columns for a close fence (#821)
 			{ openLine: 0, closeLine: 2, prefix: "> " },
 		]);
 	});
+
+	it.each([
+		["comment", ">\t  <!--"],
+		["raw HTML", ">\t  <pre>"],
+		["block HTML", ">\t  <div>"],
+	])("ends a quoted item's %s where the item ends", (_, opener) => {
+		const lines = [">\t- item", opener, "> ~~~tdsl", "> x", "> ~~~"];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 2, closeLine: 4, prefix: "> " },
+		]);
+	});
+
+	it.each([
+		["comment", ">\t- <!--"],
+		["raw HTML", ">\t- <pre>"],
+		["block HTML", ">\t- <div>"],
+	])("keeps a fence inside a quoted item's %s as body", (_, opener) => {
+		const lines = [opener, ">\t  ~~~tdsl", ">\t  x", ">\t  ~~~"];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
 });
