@@ -1394,6 +1394,8 @@ function* scanFences(
 	let commentListColumn = 0;
 	// Quote depth measured before the item's content column (`- > <!--`, #717).
 	let commentListQuoteDepth: number | null = null;
+	// Content column of a child list opened inside that quote (`- > - <!--`, #823).
+	let commentQuotedColumn = 0;
 	let prevBlank = true;
 	let prevCode = false;
 	// Indent that continues code opened on a list marker line, or 0.
@@ -1421,6 +1423,13 @@ function* scanFences(
 			line.trim() !== "" &&
 			stripQuotes(line).trim() !== "" &&
 			htmlItemIndent(line, commentListQuoteDepth) < commentListColumn
+		) {
+			state = { comment: false, span: 0, obsidian: false };
+		}
+		// So does one in a list nested in the item's quote (#823).
+		if (
+			state.comment &&
+			leavesQuotedList(line, commentDepth, commentQuotedColumn)
 		) {
 			state = { comment: false, span: 0, obsidian: false };
 		}
@@ -1683,6 +1692,7 @@ function* scanFences(
 			commentDepth = opener.depth;
 			commentListColumn = opener.listColumn;
 			commentListQuoteDepth = opener.listQuoteDepth;
+			commentQuotedColumn = opener.quotedColumn;
 		}
 	}
 }
