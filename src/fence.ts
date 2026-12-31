@@ -259,6 +259,17 @@ function columnsAfterQuotes(line: string, depth: number): number {
 }
 
 /**
+ * The text after `depth` quote markers, indented by `columnsAfterQuotes`. Use it
+ * where quoted columns are compared: unlike `stripQuotes`, it keeps the columns
+ * a tab after `>` covers (#821).
+ */
+function textAfterQuotes(line: string, depth = quoteDepth(line)): string {
+	if (depth === 0) return line;
+	const rest = stripQuoteDepth(line, depth).replace(/^[ \t]*/, "");
+	return " ".repeat(columnsAfterQuotes(line, depth)) + rest;
+}
+
+/**
  * A line that cannot lazily continue a paragraph: heading, fence, quote or HTML
  * comment (CommonMark HTML block type 2).
  */
@@ -288,7 +299,7 @@ function enclosingListColumn(
 	opaque?: ReadonlySet<number>,
 ): number {
 	const textAt = (k: number): string =>
-		depth > 0 ? stripQuotes(lines[k] ?? "") : (lines[k] ?? "");
+		depth > 0 ? textAfterQuotes(lines[k] ?? "") : (lines[k] ?? "");
 	// An enclosing item's marker is indented less than `limit`; its content
 	// column is at most `maxColumn`, and never below 2 (`- `).
 	let limit = indent;
@@ -389,7 +400,7 @@ function quotedContinuationIndent(
 	depth: number,
 	opaque?: ReadonlySet<number>,
 ): number {
-	const indent = leadingColumns(stripQuotes(lines[openLine] ?? ""));
+	const indent = leadingColumns(textAfterQuotes(lines[openLine] ?? ""));
 	return enclosingListColumn(lines, openLine, indent, depth, opaque);
 }
 
@@ -400,7 +411,7 @@ function isQuotedIndentedCode(
 	depth: number,
 	opaque?: ReadonlySet<number>,
 ): boolean {
-	const indent = leadingColumns(stripQuotes(lines[index] ?? ""));
+	const indent = leadingColumns(textAfterQuotes(lines[index] ?? ""));
 	if (indent < 4) return false;
 	const column = quotedContinuationIndent(lines, index, depth, opaque);
 	return column === 0 || indent - column >= 4;
@@ -616,8 +627,9 @@ function findClose(
 	if (depth > 0) {
 		quotedListIndent = open.listMarker
 			? textColumns(
-					NESTED_LIST_HEAD_RE.exec(stripQuotes(lines[openLine] ?? ""))?.[0] ??
-						"",
+					NESTED_LIST_HEAD_RE.exec(
+						textAfterQuotes(lines[openLine] ?? ""),
+					)?.[0] ?? "",
 				)
 			: quotedContinuationIndent(lines, openLine, depth, opaque);
 		// The item bounds the block at its content column, not at the fence's
@@ -625,7 +637,7 @@ function findClose(
 		if (!open.listMarker && quotedListIndent > 0) {
 			quotedListIndent = Math.min(
 				quotedListIndent,
-				leadingColumns(stripQuotes(lines[openLine] ?? "")),
+				leadingColumns(textAfterQuotes(lines[openLine] ?? "")),
 			);
 		}
 	}
@@ -665,7 +677,7 @@ function findClose(
 		// Only the outer quotes are removed: a `>` after the item's indent is an
 		// inner quote (`> - > ~~~`), not part of the container (#656).
 		if (quotedListIndent >= 2) {
-			const inItem = stripQuoteDepth(line, depth);
+			const inItem = textAfterQuotes(line, depth);
 			if (
 				!BLANK_LINE_RE.test(inItem) &&
 				leadingColumns(inItem) < quotedListIndent
@@ -704,9 +716,7 @@ function findClose(
 				quotedColumn === null
 					? undefined
 					: {
-							// Measured from the line's own columns: `stripQuotes` drops a
-							// tab after `>` whole, losing the columns it covers (#821).
-							indent: columnsAfterQuotes(line, quoteDepth(line)),
+							indent: leadingColumns(textAfterQuotes(line)),
 							column: quotedColumn,
 						},
 			)

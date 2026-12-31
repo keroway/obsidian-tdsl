@@ -2910,6 +2910,18 @@ describe("a tab after a quote marker counts its columns for a close fence (#821)
 	});
 
 	it.each([
+		["fence on the marker line", [">\t- ~~~tdsl", ">\t  x", ">\t    ~~~"]],
+		[
+			"fence on a continuation line",
+			[">\t- item", ">\t  ~~~tdsl", ">\t  x", ">\t    ~~~"],
+		],
+	])("counts the tab in a quoted item's column too: %s", (_, lines) => {
+		expect(listTdslFenceRanges(lines).map((r) => r.closeLine)).toEqual([
+			lines.length - 1,
+		]);
+	});
+
+	it.each([
 		["tab and one space", ">\t ~~~"],
 		["four spaces", ">    ~~~"],
 		["tab alone", ">\t~~~"],
