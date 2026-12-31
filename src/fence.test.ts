@@ -2897,3 +2897,26 @@ describe("a thematic break is not a list item for a quote marker (#815)", () => 
 		expect(listTdslFenceRanges([...head, ...fence(4)])).toHaveLength(1);
 	});
 });
+
+describe("a thematic break ending only the inner item keeps the outer one (#822)", () => {
+	const fence = (indent: number) =>
+		["~~~tdsl", "x", "~~~"].map((l) => " ".repeat(indent) + l);
+
+	it.each([
+		["two levels", ["- - item", "  - - -", ""]],
+		["three levels", ["- - - item", "    ***", ""]],
+		["one level (control)", ["- item", "  - - -", ""]],
+	])("finds an unquoted block in the outer item: %s", (_, head) => {
+		const lines = [...head, ...fence(4)];
+		expect(listTdslFenceRanges(lines)).toEqual([
+			expect.objectContaining({ openLine: 3, closeLine: 5 }),
+		]);
+		expect(findTdslFenceAtCursor(lines, 4).status).toBe("found");
+	});
+
+	it("still reads 4 columns past the outer item as indented code", () => {
+		expect(
+			listTdslFenceRanges(["- - item", "  - - -", "", ...fence(6)]),
+		).toEqual([]);
+	});
+});
