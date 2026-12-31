@@ -264,6 +264,32 @@ describe("lint banner wiring (#735)", () => {
 		expect(svgIn(container)).not.toBeNull();
 	});
 
+	it("reports unreadable check_source output without rendering (#831)", async () => {
+		const { preview, container, log } = setup(
+			SMALL,
+			undefined,
+			() => "not json",
+		);
+		await preview.onload();
+
+		expect(container.textContent).toContain(
+			"Internal error: could not parse diagnostics from the renderer",
+		);
+		expect(log.renders).toBe(0);
+		expect(svgIn(container)).toBeNull();
+	});
+
+	it("reports unreadable lint_source output and keeps the diagram (#831)", async () => {
+		const { preview, container, runIdle } = setup(SMALL, () => "not json");
+		await preview.onload();
+		runIdle();
+
+		expect(container.querySelector(".tdsl-lint-banner")?.textContent).toContain(
+			"Could not check lint issues: Error: could not parse lint issues from the renderer",
+		);
+		expect(svgIn(container)).not.toBeNull();
+	});
+
 	it("cancels the pending idle task on unload", async () => {
 		const { preview, idle } = setup(SMALL);
 		await preview.onload();
