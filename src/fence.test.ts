@@ -2417,6 +2417,30 @@ describe("leaving the quoted child list ends its HTML block (#817)", () => {
 	);
 });
 
+describe("leaving the quoted child list ends its HTML comment (#823)", () => {
+	it("finds the fence after the child list", () => {
+		const lines = ["- > - <!--", "  > ~~~tdsl", "  > x", "  > ~~~"];
+		expect(listTdslFenceRanges(lines)).toMatchObject([
+			{ openLine: 1, closeLine: 3 },
+		]);
+		expect(findTdslFenceAtCursor(lines, 2)).toMatchObject({
+			status: "found",
+		});
+	});
+
+	it("keeps hiding the fence on lines indented into the child list", () => {
+		const lines = [
+			"- > - <!--",
+			"  >   body",
+			"  >   ~~~tdsl",
+			"  >   x",
+			"  >   ~~~",
+		];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 3).status).toBe("not-in-block");
+	});
+});
+
 describe("indented code directly after a raw HTML block (#764)", () => {
 	const code = ["    <!--", "", "~~~tdsl", "body", "~~~"];
 
