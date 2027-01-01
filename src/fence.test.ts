@@ -2999,3 +2999,65 @@ describe("a thematic break ending only the inner item keeps the outer one (#822)
 		).toEqual([]);
 	});
 });
+
+describe("a line of only U+3000 or U+00A0 is not blank and ends a list item (#837)", () => {
+	const openers = [
+		["raw HTML", "- <pre>"],
+		["comment", "- <!--"],
+	] as const;
+	const doc = (opener: string, middle: string) => [
+		opener,
+		middle,
+		"  ~~~tdsl",
+		"  x",
+		"  ~~~",
+	];
+	const cases = (middles: readonly (readonly [string, string])[]) =>
+		openers.flatMap(([kind, opener]) =>
+			middles.map(([name, middle]) => [kind, name, opener, middle] as const),
+		);
+
+	it.each(
+		cases([
+			["U+3000", "\u3000"],
+			["U+00A0", "\u00a0"],
+			["quoted U+3000", "> \u3000"],
+		]),
+	)("ends the item's %s at a %s line", (_, __, opener, middle) => {
+		const lines = doc(opener, middle);
+		expect(listTdslFenceRanges(lines)).toEqual([
+			{ openLine: 2, closeLine: 4, prefix: "  " },
+		]);
+		expect(findTdslFenceAtCursor(lines, 3).status).toBe("found");
+	});
+
+	it.each(
+		cases([
+			["space", " "],
+			["tab", "\t"],
+		]),
+	)("keeps the item's %s open across a %s line", (_, __, opener, middle) => {
+		expect(listTdslFenceRanges(doc(opener, middle))).toEqual([]);
+	});
+
+	const code = ["", "    ~~~tdsl", "    x", "    ~~~"];
+
+	it.each([
+		["raw HTML", "- <pre>", "\u3000"],
+		["raw HTML", "- <pre>", "\u00a0"],
+		["raw HTML", "- <pre>", "b"],
+		["comment", "- <!--", "\u3000"],
+		["comment", "- <!--", "\u00a0"],
+		["block HTML", "- <div>", "\u3000"],
+		["block HTML", "- <div>", "b"],
+	])("reads 4 columns after the item's %s ended as code: %j %j", (...row) => {
+		const [, opener, middle] = row;
+		expect(listTdslFenceRanges([opener, middle, ...code])).toEqual([]);
+	});
+
+	it("keeps the item open after a lazy line ending an inline comment", () => {
+		expect(listTdslFenceRanges(["- text <!--", "lazy -->", ...code])).toEqual([
+			expect.objectContaining({ openLine: 3, closeLine: 5 }),
+		]);
+	});
+});

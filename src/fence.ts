@@ -300,6 +300,13 @@ const INTERRUPTS_PARAGRAPH_RE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|```|~~~|>|<!--)/;
 const codeLineMark = (k: number): number => ~k;
 
 /**
+ * Entry in the `opaque` set for a line that ended a list item by leaving its
+ * HTML block or comment: it is no lazy continuation, so the item is closed for
+ * later lines even without a blank line before it (#837).
+ */
+const itemEndMark = (k: number): number => k + 0.5;
+
+/**
  * Content column of the list item enclosing a line indented `indent` columns,
  * or 0 when no item encloses it. The line has to reach that column. The search
  * passes over the item's lazy and indented continuation lines (#710); a line
@@ -326,7 +333,9 @@ function enclosingListColumn(
 		// Inside a blockquote the search stops where the quote ends.
 		if (depth > 0 && quoteDepth(lines[k] ?? "") < depth) return 0;
 		const line = textAt(k);
-		if (line.trim() === "" || opaque?.has(k)) continue;
+		const endsItem = opaque?.has(itemEndMark(k)) ?? false;
+		// `trim()` also empties a U+3000 line, which may have ended an item.
+		if ((line.trim() === "" && !endsItem) || opaque?.has(k)) continue;
 		const width = leadingColumns(line);
 		// Too deep to be an enclosing marker or to lower `maxColumn`.
 		if (width >= limit && width >= maxColumn) continue;
@@ -347,6 +356,7 @@ function enclosingListColumn(
 			if (outer > 0) return outer;
 			limit = width;
 		} else if (
+			endsItem ||
 			(k > 0 && BLANK_LINE_RE.test(textAt(k - 1))) ||
 			INTERRUPTS_PARAGRAPH_RE.test(line) ||
 			THEMATIC_BREAK_RE.test(line)
@@ -1428,6 +1438,8 @@ function* scanFences(
 	let commentListQuoteDepth: number | null = null;
 	// Content column of a child list opened inside that quote (`- > - <!--`, #823).
 	let commentQuotedColumn = 0;
+	// The comment is an HTML block, not one opened mid-paragraph (#837).
+	let commentStartsBlock = false;
 	let prevBlank = true;
 	let prevCode = false;
 	// Indent that continues code opened on a list marker line, or 0.
@@ -1452,11 +1464,12 @@ function* scanFences(
 		if (
 			state.comment &&
 			commentListColumn >= 2 &&
-			line.trim() !== "" &&
-			stripQuotes(line).trim() !== "" &&
+			!BLANK_LINE_RE.test(line) &&
+			!BLANK_LINE_RE.test(stripQuotes(line)) &&
 			htmlItemIndent(line, commentListQuoteDepth) < commentListColumn
 		) {
 			state = { comment: false, span: 0, obsidian: false };
+			if (commentStartsBlock) opaque.add(itemEndMark(i));
 		}
 		// So does one in a list nested in the item's quote (#823).
 		if (
@@ -1473,10 +1486,11 @@ function* scanFences(
 		if (
 			rawHtmlTag !== null &&
 			rawHtmlListColumn >= 2 &&
-			line.trim() !== "" &&
+			!BLANK_LINE_RE.test(line) &&
 			htmlItemIndent(line, rawHtmlListQuoteDepth) < rawHtmlListColumn
 		) {
 			rawHtmlTag = null;
+			opaque.add(itemEndMark(i));
 		}
 		// So does one in a list nested in the item's quote (#817).
 		if (
@@ -1490,6 +1504,16 @@ function* scanFences(
 			opaque.add(i);
 			continue;
 		}
+		if (
+			blockHtml &&
+			blockHtmlListColumn >= 2 &&
+			!BLANK_LINE_RE.test(line) &&
+			htmlItemIndent(line, blockHtmlListQuoteDepth ?? blockHtmlDepth) <
+				blockHtmlListColumn
+		) {
+			blockHtml = false;
+			opaque.add(itemEndMark(i));
+		}
 		// A type 6 HTML block ends at a blank line or where its quote ends. Only
 		// the block's own quote markers are removed: a further `>` is body text
 		// (#783).
@@ -1497,9 +1521,6 @@ function* scanFences(
 			blockHtml &&
 			(quoteDepth(line) < blockHtmlDepth ||
 				BLANK_LINE_RE.test(stripQuoteDepth(line, blockHtmlDepth)) ||
-				(blockHtmlListColumn >= 2 &&
-					htmlItemIndent(line, blockHtmlListQuoteDepth ?? blockHtmlDepth) <
-						blockHtmlListColumn) ||
 				leavesQuotedList(line, blockHtmlDepth, blockHtmlQuotedColumn))
 		) {
 			blockHtml = false;
@@ -1725,6 +1746,7 @@ function* scanFences(
 			commentListColumn = opener.listColumn;
 			commentListQuoteDepth = opener.listQuoteDepth;
 			commentQuotedColumn = opener.quotedColumn;
+			commentStartsBlock = /^ {0,3}<!--/.test(opener.text);
 		}
 	}
 }
