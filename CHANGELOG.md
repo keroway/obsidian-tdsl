@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — a line holding only a full-width or non-breaking space now ends a `<pre>` block or HTML comment in a list item, so a `~~~tdsl` block after it is found by formatting, lint fixes and highlighting ([#837](https://github.com/keroway/obsidian-tdsl/issues/837))
 - **Templates** — the built-in templates now give every item an `id`, so inserting one no longer shows `missing_id` lint warnings below the timeline ([#835](https://github.com/keroway/obsidian-tdsl/issues/835))
 - **Editor** — in a quoted `~~~tdsl` block, a tab right after `>` now counts its full width, so a body `~~~` line indented 4 or more columns no longer ends the block early for formatting, lint fixes and highlighting ([#821](https://github.com/keroway/obsidian-tdsl/issues/821))
 - **Editor** — a thematic break that ends only the inner list of `- - item` no longer ends the outer one, so a `~~~tdsl` block in the outer item is found by formatting, lint fixes and highlighting ([#822](https://github.com/keroway/obsidian-tdsl/issues/822))

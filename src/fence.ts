@@ -1452,8 +1452,8 @@ function* scanFences(
 		if (
 			state.comment &&
 			commentListColumn >= 2 &&
-			line.trim() !== "" &&
-			stripQuotes(line).trim() !== "" &&
+			!BLANK_LINE_RE.test(line) &&
+			!BLANK_LINE_RE.test(stripQuotes(line)) &&
 			htmlItemIndent(line, commentListQuoteDepth) < commentListColumn
 		) {
 			state = { comment: false, span: 0, obsidian: false };
@@ -1473,7 +1473,7 @@ function* scanFences(
 		if (
 			rawHtmlTag !== null &&
 			rawHtmlListColumn >= 2 &&
-			line.trim() !== "" &&
+			!BLANK_LINE_RE.test(line) &&
 			htmlItemIndent(line, rawHtmlListQuoteDepth) < rawHtmlListColumn
 		) {
 			rawHtmlTag = null;
