@@ -3061,3 +3061,27 @@ describe("a line of only U+3000 or U+00A0 is not blank and ends a list item (#83
 		]);
 	});
 });
+
+describe("a line of only U+3000 or U+00A0 is body text around indented code (#838)", () => {
+	it.each([
+		["U+3000", "\u3000", false],
+		["U+00A0", "\u00a0", false],
+		["quoted U+3000", "> \u3000", false],
+		["space", " ", true],
+	] as const)("%s line", (name, middle, expected) => {
+		const quote = name.startsWith("quoted") ? "> " : "";
+		const first = `${quote}    a`;
+		const last = `${quote}    b`;
+		expect(isInsideCodeBlock([first, middle, last], 1, 1)).toBe(expected);
+		expect(isInsideCodeBlock([middle, last], 1, 2)).toBe(expected);
+	});
+
+	it("does not continue a code block across a U+3000 line", () => {
+		const lines = ["    a", "\u3000", "    b"];
+		expect(isInsideCodeBlock(lines, 0, lines[0]?.length ?? 0)).toBe(false);
+	});
+
+	it("reads a --- under a U+3000 line as a setext underline", () => {
+		expect(isInsideCodeBlock(["\u3000", "---", "    b"], 2, 2)).toBe(true);
+	});
+});
