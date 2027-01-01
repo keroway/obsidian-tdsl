@@ -3039,4 +3039,25 @@ describe("a line of only U+3000 or U+00A0 is not blank and ends a list item (#83
 	)("keeps the item's %s open across a %s line", (_, __, opener, middle) => {
 		expect(listTdslFenceRanges(doc(opener, middle))).toEqual([]);
 	});
+
+	const code = ["", "    ~~~tdsl", "    x", "    ~~~"];
+
+	it.each([
+		["raw HTML", "- <pre>", "\u3000"],
+		["raw HTML", "- <pre>", "\u00a0"],
+		["raw HTML", "- <pre>", "b"],
+		["comment", "- <!--", "\u3000"],
+		["comment", "- <!--", "\u00a0"],
+		["block HTML", "- <div>", "\u3000"],
+		["block HTML", "- <div>", "b"],
+	])("reads 4 columns after the item's %s ended as code: %j %j", (...row) => {
+		const [, opener, middle] = row;
+		expect(listTdslFenceRanges([opener, middle, ...code])).toEqual([]);
+	});
+
+	it("keeps the item open after a lazy line ending an inline comment", () => {
+		expect(listTdslFenceRanges(["- text <!--", "lazy -->", ...code])).toEqual([
+			expect.objectContaining({ openLine: 3, closeLine: 5 }),
+		]);
+	});
 });
