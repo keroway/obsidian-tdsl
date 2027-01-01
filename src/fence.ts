@@ -875,14 +875,14 @@ function isInsideIndentedCode(
 		let k = cursorLine + step;
 		while (k >= 0 && k < lines.length) {
 			if (containerQuoteDepth(lines, k) !== depth) return false;
-			if (stripQuotes(lines[k] ?? "").trim() !== "") break;
+			if (!BLANK_LINE_RE.test(stripQuotes(lines[k] ?? ""))) break;
 			k += step;
 		}
 		return indented.has(k);
 	};
 	if (!indented.has(cursorLine)) {
 		// A blank line between two code lines belongs to the block.
-		const blank = stripQuotes(lines[cursorLine] ?? "").trim() === "";
+		const blank = BLANK_LINE_RE.test(stripQuotes(lines[cursorLine] ?? ""));
 		return blank && continues(-1) && continues(1);
 	}
 	if (ch === 0) return continues(-1);
@@ -1295,14 +1295,14 @@ function startsAfterBlock(lines: readonly string[], index: number): boolean {
 	const raw = lines[index - 1] ?? "";
 	if (quoteDepth(lines[index] ?? "") > quoteDepth(raw)) return true;
 	const previous = stripQuotes(raw);
-	if (previous.trim() === "") return true;
+	if (BLANK_LINE_RE.test(previous)) return true;
 	if (ATX_HEADING_RE.test(previous) || THEMATIC_BREAK_RE.test(previous)) {
 		return true;
 	}
 	// A setext underline needs heading text above it.
 	return (
 		SETEXT_UNDERLINE_RE.test(previous) &&
-		stripQuotes(lines[index - 2] ?? "").trim() !== ""
+		!BLANK_LINE_RE.test(stripQuotes(lines[index - 2] ?? ""))
 	);
 }
 
