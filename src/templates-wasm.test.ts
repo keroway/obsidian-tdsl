@@ -5,6 +5,7 @@ import { populateRenderOptions } from "./render-options";
 import { TIMELINE_TEMPLATES } from "./templates";
 import {
 	parseDiagnostics,
+	parseLintIssues,
 	parseRenderDirectives,
 	resolveRenderOptions,
 } from "./utils";
@@ -28,6 +29,11 @@ describe.each(TIMELINE_TEMPLATES.map((t) => [t.id, t.body] as const))(
 		// 雛形は利用者がそのまま使うので、error だけでなく warning も許容しない。
 		it("check_source の診断がない", () => {
 			expect(parseDiagnostics(wasm.check_source(body))).toEqual([]);
+		});
+
+		// プレビューは描画後に lint_source を実行して指摘を図の下に出すので、挿入直後に警告が出ないことを固定する（#835）。
+		it("lint_source の指摘がない", () => {
+			expect(parseLintIssues(wasm.lint_source(body))).toEqual([]);
 		});
 
 		it("描画指定を反映して SVG になる", () => {

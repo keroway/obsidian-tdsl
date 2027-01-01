@@ -46,14 +46,15 @@ export const TIMELINE_TEMPLATES: readonly TimelineTemplate[] = [
 lane "Imperial court" as court { kind dynasty; order 10; }
 lane "Military rule" as bakufu { kind dynasty; order 20; }
 
-span court 710..794 "Nara period" { tags ["imperial"]; };
-span court 794..1185 "Heian period" { tags ["imperial"]; };
+span court 710..794 "Nara period" { id "span:court:710"; tags ["imperial"]; };
+span court 794..1185 "Heian period" { id "span:court:794"; tags ["imperial"]; };
 span bakufu 1603..1868 "Edo period" {
+    id "span:bakufu:1603";
     tags ["military"];
     note "Sakoku era";
 };
 
-event bakufu 1600 "Battle of Sekigahara" {};
+event bakufu 1600 "Battle of Sekigahara" { id "event:bakufu:1600"; };
 `,
 	},
 	{
@@ -75,11 +76,11 @@ timeline "Project plan" {
 lane "Development" as dev { kind custom; order 10; }
 lane "Release" as rel { kind custom; order 20; }
 
-span dev 2024..2026 "Prototype" { tags ["build"]; };
-span dev 2026..now "Current phase" { tags ["build"]; };
+span dev 2024..2026 "Prototype" { id "span:dev:2024"; tags ["build"]; };
+span dev 2026..now "Current phase" { id "span:dev:2026"; tags ["build"]; };
 
-event rel 2025 "Alpha" { tags ["ship"]; };
-event rel 2027 "1.0 release" { tags ["ship"]; };
+event rel 2025 "Alpha" { id "event:rel:2025"; tags ["ship"]; };
+event rel 2027 "1.0 release" { id "event:rel:2027"; tags ["ship"]; };
 `,
 	},
 	{
@@ -95,14 +96,16 @@ event rel 2027 "1.0 release" { tags ["ship"]; };
 lane "Person" as p { kind person; order 10; }
 
 span p 1856..1915 "Lifetime" {
+    id "span:p:1856";
     color "#4682B4";
 };
 
-event p 1879 "Graduated" {};
+event p 1879 "Graduated" { id "event:p:1879"; };
 event p 1890 "Moved abroad" {
+    id "event:p:1890";
     note "Reason worth remembering";
 };
-event_range p 1901..1908 "Major work" {};
+event_range p 1901..1908 "Major work" { id "event_range:p:1901"; };
 `,
 	},
 	{
@@ -125,13 +128,14 @@ group "By genre" {
     lane "Non-fiction" as non { kind custom; order 20; }
 }
 
-span fic 2026-01..2026-03 "A long novel" { tags ["fiction"]; };
+span fic 2026-01..2026-03 "A long novel" { id "span:fic:2026"; tags ["fiction"]; };
 span non 2026-02..2026-04 "A history book" {
+    id "span:non:2026";
     tags ["nonfiction"];
     link "https://example.com/book";
 };
 
-event fic 2026-06 "Finished a short story" { tags ["fiction"]; };
+event fic 2026-06 "Finished a short story" { id "event:fic:2026"; tags ["fiction"]; };
 `,
 	},
 ] as const;
