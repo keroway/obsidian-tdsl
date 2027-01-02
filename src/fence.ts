@@ -300,6 +300,13 @@ const INTERRUPTS_PARAGRAPH_RE = /^ {0,3}(?:#{1,6}(?:[ \t]|$)|```|~~~|>|<!--)/;
 const codeLineMark = (k: number): number => ~k;
 
 /**
+ * Second entry, next to `codeLineMark`, for a marker that only continues a
+ * paragraph: `listItemColumnAt` must not take it as the head of its own line
+ * either (#841).
+ */
+const lazyMarkerMark = (k: number): number => ~k - 0.5;
+
+/**
  * Entry in the `opaque` set for a line that ended a list item by leaving its
  * HTML block or comment: it is no lazy continuation, so the item is closed for
  * later lines even without a blank line before it (#837).
@@ -893,6 +900,16 @@ function isInsideIndentedCode(
 /** An ATX heading line; unlike a paragraph, indented code may directly follow it. */
 const ATX_HEADING_RE = /^ {0,3}#{1,6}(?:[ \t]|$)/;
 
+/** A `%%` comment opening a line, possibly behind list markers. */
+const OBSIDIAN_COMMENT_LINE_RE = /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*%%/;
+
+/** Whether `text` is the delimiter row of a GFM table (`| - | :-: |`). */
+function isTableDelimiter(text: string): boolean {
+	if (!text.includes("|")) return false;
+	const cells = text.trim().replace(/^\|/, "").replace(/\|$/, "").split("|");
+	return cells.every((cell) => /^[ \t]*:?-+:?[ \t]*$/.test(cell));
+}
+
 /**
  * Whether `line` only continues the open paragraph although it looks like a list
  * item: its marker is indented 4+ columns past the paragraph's container, or it
@@ -1333,16 +1350,16 @@ function listItemColumnAt(
 ): number {
 	const text = lines[line] ?? "";
 	if (quoteDepth(text) > 0 || THEMATIC_BREAK_RE.test(text)) return 0;
-	const head = NESTED_LIST_HEAD_RE.exec(text)?.[0];
-	if (head !== undefined) {
-		return ch >= head.length ? (listContentColumn(text) ?? 0) : 0;
-	}
-	const indent = leadingColumns(text);
 	// Markers hidden in comments or literal bodies open no item (#795).
 	const opaque = new Set<number>();
 	for (const _ of scanFences(lines, undefined, opaque)) {
 		// Drained only to fill `opaque`.
 	}
+	const head = NESTED_LIST_HEAD_RE.exec(text)?.[0];
+	if (head !== undefined && !opaque.has(lazyMarkerMark(line))) {
+		return ch >= head.length ? (listContentColumn(text) ?? 0) : 0;
+	}
+	const indent = leadingColumns(text);
 	const column = enclosingListColumn(lines, line, indent, 0, opaque);
 	return column > 0 &&
 		indent >= column &&
@@ -1451,8 +1468,16 @@ function* scanFences(
 	let paragraphDepth = 0;
 	let paragraphListColumn = 0;
 	let paragraphItemQuote: ReturnType<typeof quoteInItem> = null;
+	// The previous line closed a comment block, so no paragraph is open there
+	// although `inParagraph` is set.
+	let closedComment = false;
+	// Likewise past the delimiter row of a GFM table: a table is no paragraph.
+	let inTable = false;
 	for (let i = frontmatterEnd(lines); i < lines.length; i++) {
 		const line = lines[i] ?? "";
+		const afterComment = closedComment;
+		closedComment = false;
+		if (!inParagraph) inTable = false;
 		// A code span opened on a heading cannot continue past it (#769).
 		let onHeading = false;
 		// An HTML comment opened inside a blockquote ends where the quote does
@@ -1665,10 +1690,30 @@ function* scanFences(
 				THEMATIC_BREAK_RE.test(html.text) ||
 				setextUnderline;
 			// A marker that cannot interrupt the paragraph opens no item.
-			const itemColumn =
-				inParagraph && isLazyListLine(line, paragraphDepth, paragraphListColumn)
-					? null
-					: listContentColumn(text);
+			const lazy: boolean =
+				inParagraph &&
+				!afterComment &&
+				!inTable &&
+				isLazyListLine(line, paragraphDepth, paragraphListColumn);
+			const itemColumn = lazy ? null : listContentColumn(text);
+			if (itemColumn !== null) inTable = false;
+			else if (
+				inParagraph &&
+				isTableDelimiter(text) &&
+				(lines[i - 1] ?? "").includes("|")
+			) {
+				inTable = true;
+			}
+			// Later lines must not see an item there either (#841). A line that
+			// left the paragraph's quote starts a list after all.
+			if (
+				lazy &&
+				quoteDepth(line) === paragraphDepth &&
+				LIST_MARKER_RE.test(text)
+			) {
+				opaque.add(codeLineMark(i));
+				opaque.add(lazyMarkerMark(i));
+			}
 			if (
 				!inParagraph ||
 				itemColumn !== null ||
@@ -1697,6 +1742,7 @@ function* scanFences(
 			inParagraph = !quotedBlank;
 		}
 		const wasComment = state.comment;
+		const wasObsidian = state.obsidian;
 		const laterCloser = (n: number): boolean => {
 			if (onHeading) return false;
 			for (let k = i + 1; k < lines.length; k++) {
@@ -1739,6 +1785,14 @@ function* scanFences(
 			return false;
 		};
 		state = advanceInlineState(line, state, laterCloser);
+		closedComment =
+			!state.comment &&
+			!state.obsidian &&
+			(wasObsidian ||
+				(wasComment
+					? commentStartsBlock
+					: /^ {0,3}<!--/.test(htmlBlockText(lines, i, opaque).text) ||
+						OBSIDIAN_COMMENT_LINE_RE.test(stripQuotes(line))));
 		if (!wasComment && state.comment) {
 			const opener = htmlBlockText(lines, i, opaque);
 			// Includes a quote opened behind the list marker (`- > <!--`, #816).
