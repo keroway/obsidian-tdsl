@@ -29,6 +29,7 @@ import {
 type ElOptions = {
 	cls?: string;
 	text?: string;
+	href?: string;
 	attr?: Record<string, string>;
 };
 
@@ -38,6 +39,7 @@ const domHelpers = {
 		const el = this.ownerDocument.createElement(tag);
 		if (o.cls) el.className = o.cls;
 		if (o.text) el.textContent = o.text;
+		if (o.href) el.setAttribute("href", o.href);
 		for (const [k, v] of Object.entries(o.attr ?? {})) el.setAttribute(k, v);
 		this.appendChild(el);
 		return el;
@@ -119,6 +121,8 @@ function setup(
 		renders: 0,
 		tooltipDisposals: 0,
 		cursor: [] as { line: number; ch: number }[],
+		/** Editor calls in order, with the arguments of `scrollIntoView`. */
+		editorCalls: [] as unknown[][],
 	};
 	const idle = new Set<() => void>();
 	class MarkdownView {}
@@ -179,9 +183,13 @@ function setup(
 		editor: {
 			// The fence opens on note line 4, so body line 3 is note line 7.
 			getLine: (line: number) => `> ${source.split("\n")[line - 5]}`,
-			setCursor: (pos: { line: number; ch: number }) => log.cursor.push(pos),
-			scrollIntoView: () => {},
-			focus: () => {},
+			setCursor: (pos: { line: number; ch: number }) => {
+				log.cursor.push(pos);
+				log.editorCalls.push(["setCursor"]);
+			},
+			scrollIntoView: (range: unknown, center?: boolean) =>
+				log.editorCalls.push(["scrollIntoView", range, center]),
+			focus: () => log.editorCalls.push(["focus"]),
 		},
 	});
 	const container = document.body.appendChild(document.createElement("div"));
@@ -439,5 +447,39 @@ describe("lint banner wiring (#735)", () => {
 			?.dispatchEvent(new MouseEvent("click"));
 		// Column 6 of the body line, shifted by the "> " prefix in the note.
 		expect(log.cursor).toEqual([{ line: 7, ch: 7 }]);
+	});
+
+	it("scrolls to the jumped line and focuses the editor (#853)", async () => {
+		const { preview, container, log, runIdle } = setup(SMALL);
+		await preview.onload();
+		runIdle();
+
+		container
+			.querySelector(".tdsl-line-link")
+			?.dispatchEvent(new MouseEvent("click"));
+		const pos = { line: 7, ch: 0 };
+		expect(log.editorCalls).toEqual([
+			["setCursor"],
+			["scrollIntoView", { from: pos, to: pos }, true],
+			["focus"],
+		]);
+	});
+});
+
+describe("syntax reference link wiring (#853)", () => {
+	it.each([
+		[
+			"a compile error",
+			() => JSON.stringify([{ severity: "error", line: 3, message: "bad" }]),
+		],
+		["an internal error", () => "not json"],
+	])("is added below %s", async (_, checkSource) => {
+		const { preview, container } = setup(SMALL, undefined, checkSource);
+		await preview.onload();
+
+		const link = container.querySelector(".tdsl-error + a.tdsl-error-help");
+		expect(link?.getAttribute("href")).toBe(SYNTAX_REFERENCE_URL);
+		expect(link?.getAttribute("target")).toBe("_blank");
+		expect(link?.getAttribute("rel")).toBe("noopener noreferrer");
 	});
 });
