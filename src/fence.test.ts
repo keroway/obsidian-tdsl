@@ -3110,10 +3110,23 @@ describe("a marker that cannot interrupt a paragraph opens no item (#841)", () =
 		["after a comment block", ["<!--", "c", "-->", "10. item"]],
 		["after an Obsidian comment", ["%%", "c", "%%", "10. item"]],
 		["outside the paragraph's quote", ["> text", "10. item"]],
+		["on the next item after a comment", ["<!-- c -->", "10. a", "11. item"]],
+		["on the next item after %%", ["%% c %%", "10. a", "11. item"]],
+		["after a table", ["| a |", "| - |", "10. item"]],
+		["after a table row", ["| a |", "|:-:|", "| b |", "10. item"]],
 	])("still opens a list %s", (_name, head) => {
 		const lines = [...head, ...code];
 		expect(listTdslFenceRanges(lines)).toHaveLength(1);
 		expect(findTdslFenceAtCursor(lines, head.length + 2).status).toBe("found");
 		expect(containerPrefixAt(lines, head.length - 1, 8)).toBe("    ");
 	});
+
+	it.each([["- <!-- c -->"], ["- %% c %%"]])(
+		"still opens a list after a comment in an item: %s",
+		(opener) => {
+			const lines = [opener, "  10. item", ...code.map((l) => `  ${l}`)];
+			expect(listTdslFenceRanges(lines)).toHaveLength(1);
+			expect(containerPrefixAt(lines, 1, 10)).toBe(" ".repeat(6));
+		},
+	);
 });

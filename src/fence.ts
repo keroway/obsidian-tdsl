@@ -900,6 +900,16 @@ function isInsideIndentedCode(
 /** An ATX heading line; unlike a paragraph, indented code may directly follow it. */
 const ATX_HEADING_RE = /^ {0,3}#{1,6}(?:[ \t]|$)/;
 
+/** A `%%` comment opening a line, possibly behind list markers. */
+const OBSIDIAN_COMMENT_LINE_RE = /^[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)*%%/;
+
+/** Whether `text` is the delimiter row of a GFM table (`| - | :-: |`). */
+function isTableDelimiter(text: string): boolean {
+	if (!text.includes("|")) return false;
+	const cells = text.trim().replace(/^\|/, "").replace(/\|$/, "").split("|");
+	return cells.every((cell) => /^[ \t]*:?-+:?[ \t]*$/.test(cell));
+}
+
 /**
  * Whether `line` only continues the open paragraph although it looks like a list
  * item: its marker is indented 4+ columns past the paragraph's container, or it
@@ -1461,10 +1471,13 @@ function* scanFences(
 	// The previous line closed a comment block, so no paragraph is open there
 	// although `inParagraph` is set.
 	let closedComment = false;
+	// Likewise past the delimiter row of a GFM table: a table is no paragraph.
+	let inTable = false;
 	for (let i = frontmatterEnd(lines); i < lines.length; i++) {
 		const line = lines[i] ?? "";
 		const afterComment = closedComment;
 		closedComment = false;
+		if (!inParagraph) inTable = false;
 		// A code span opened on a heading cannot continue past it (#769).
 		let onHeading = false;
 		// An HTML comment opened inside a blockquote ends where the quote does
@@ -1679,13 +1692,22 @@ function* scanFences(
 			// A marker that cannot interrupt the paragraph opens no item.
 			const lazy: boolean =
 				inParagraph &&
+				!afterComment &&
+				!inTable &&
 				isLazyListLine(line, paragraphDepth, paragraphListColumn);
 			const itemColumn = lazy ? null : listContentColumn(text);
+			if (itemColumn !== null) inTable = false;
+			else if (
+				inParagraph &&
+				isTableDelimiter(text) &&
+				(lines[i - 1] ?? "").includes("|")
+			) {
+				inTable = true;
+			}
 			// Later lines must not see an item there either (#841). A line that
 			// left the paragraph's quote starts a list after all.
 			if (
 				lazy &&
-				!afterComment &&
 				quoteDepth(line) === paragraphDepth &&
 				LIST_MARKER_RE.test(text)
 			) {
@@ -1769,7 +1791,8 @@ function* scanFences(
 			(wasObsidian ||
 				(wasComment
 					? commentStartsBlock
-					: /^ {0,3}(?:<!--|%%)/.test(stripQuotes(line))));
+					: /^ {0,3}<!--/.test(htmlBlockText(lines, i, opaque).text) ||
+						OBSIDIAN_COMMENT_LINE_RE.test(stripQuotes(line))));
 		if (!wasComment && state.comment) {
 			const opener = htmlBlockText(lines, i, opaque);
 			// Includes a quote opened behind the list marker (`- > <!--`, #816).
