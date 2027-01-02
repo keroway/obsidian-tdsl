@@ -299,6 +299,29 @@ describe("render directive wrapper wiring (#849)", () => {
 	});
 });
 
+describe("ignored directive notice wiring (#850)", () => {
+	const SOURCE = [SMALL, "//! theme: darkk"].join("\n");
+	const noticesIn = (el: Element) =>
+		[...el.querySelectorAll(".tdsl-notice-warning")].map((n) => n.textContent);
+
+	it("shows the warning under the diagram, also on a cache hit", async () => {
+		const cache = new SvgLruCache();
+		const first = setup(SOURCE, undefined, undefined, undefined, { cache });
+		await first.preview.onload();
+		const second = setup(SOURCE, undefined, undefined, undefined, { cache });
+		await second.preview.onload();
+
+		const expected = [
+			expect.stringMatching(
+				/Line 4\b.*Invalid value `darkk` for `theme` was ignored\./,
+			),
+		];
+		expect(noticesIn(first.container)).toEqual(expected);
+		expect(second.log.renders).toBe(0);
+		expect(noticesIn(second.container)).toEqual(expected);
+	});
+});
+
 describe("tooltip cleanup wiring (#366)", () => {
 	it("disposes the item tooltips on unload", async () => {
 		const { preview, log } = setup(SMALL);
