@@ -3155,3 +3155,31 @@ describe("a list in a deeper quote does not leak into the outer quote (#842)", (
 		expect(findTdslFenceAtCursor(lines, 3).status).toBe("found");
 	});
 });
+
+describe("a quote after a lazy list continuation line (#843)", () => {
+	const quoted = ["    > ~~~tdsl", "    > body", "    > ~~~"];
+
+	it("finds the fence in the item's quote", () => {
+		const lines = ["- item", "lazy", "", ...quoted];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+		expect(findTdslFenceAtCursor(lines, 4).status).toBe("found");
+	});
+
+	it("keeps a 4-column quote outside a list as code", () => {
+		const lines = ["plain", "lazy", "", ...quoted];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, 4)).toEqual({
+			status: "not-in-block",
+		});
+	});
+
+	it("keeps a quote short of the item's content column as code", () => {
+		const lines = ["1234567. item", "", ...quoted];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+
+	it("keeps it as code when the item ended before the unindented line", () => {
+		const lines = ["- item", "", "paragraph", "", ...quoted];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+});
