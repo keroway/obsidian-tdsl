@@ -53,6 +53,8 @@ async function setup() {
 
 	const commands = new Map<string, Command>();
 	const modals: {
+		getSuggestions: (query: string) => TimelineTemplate[];
+		renderSuggestion: (template: TimelineTemplate, el: unknown) => void;
 		onChooseSuggestion: (template: TimelineTemplate) => void;
 	}[] = [];
 	const notices: string[] = [];
@@ -225,6 +227,37 @@ describe("command insert-timeline-template (#740)", () => {
 		expect(text).not.toBeNull();
 		expect(editor.replaceRange.mock.calls).toEqual([[text, cursor]]);
 		expect(t.notices).toEqual([`✔ Inserted the "${template.name}" template.`]);
+	});
+
+	async function openPicker() {
+		const t = await setup();
+		await t.run("insert-timeline-template", fakeEditor("", { line: 0, ch: 0 }));
+		expect(t.modals).toHaveLength(1);
+		return t.modals[0];
+	}
+
+	it("narrows the picker by the typed query (#854)", async () => {
+		const modal = await openPicker();
+		const all = filterTemplates("");
+		const target = all[all.length - 1];
+
+		const suggestions = modal.getSuggestions(target.name);
+
+		expect(suggestions).toContain(target);
+		expect(suggestions.length).toBeLessThan(all.length);
+		expect(modal.getSuggestions("no such template")).toEqual([]);
+	});
+
+	it("shows the name and the description of a suggestion (#854)", async () => {
+		const modal = await openPicker();
+		const createDiv = vi.fn();
+
+		modal.renderSuggestion(template, { createDiv });
+
+		expect(createDiv.mock.calls).toEqual([
+			[{ text: template.name }],
+			[{ text: template.description, cls: "tdsl-template-suggestion-desc" }],
+		]);
 	});
 
 	it("does not write where a block cannot be inserted", async () => {
