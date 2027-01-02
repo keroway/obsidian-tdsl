@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	containerPrefixAt,
 	findTdslFenceAtCursor,
 	isInsideCodeBlock,
 	listTdslFenceRanges,
@@ -3083,5 +3084,36 @@ describe("a line of only U+3000 or U+00A0 is body text around indented code (#83
 
 	it("reads a --- under a U+3000 line as a setext underline", () => {
 		expect(isInsideCodeBlock(["\u3000", "---", "    b"], 2, 2)).toBe(true);
+	});
+});
+
+describe("a marker that cannot interrupt a paragraph opens no item (#841)", () => {
+	const code = ["", "    ~~~tdsl", "    body", "    ~~~"];
+
+	it.each([
+		["ordered marker", ["text", "10. item"]],
+		["second ordered line", ["text", "10. item", "11. item"]],
+		["quoted marker", ["> text", "> 10. item"]],
+	])("%s after a paragraph", (_name, head) => {
+		const quote = head[0]?.startsWith("> ") ? "> " : "";
+		const lines = [...head, ...code.map((l) => quote + l)];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+		expect(findTdslFenceAtCursor(lines, head.length + 2)).toEqual({
+			status: "not-in-block",
+		});
+		expect(containerPrefixAt(lines, 1, 8)).toBe(quote);
+	});
+
+	it.each([
+		["after a blank line", ["", "10. item"]],
+		["after a one-line comment", ["<!-- c -->", "10. item"]],
+		["after a comment block", ["<!--", "c", "-->", "10. item"]],
+		["after an Obsidian comment", ["%%", "c", "%%", "10. item"]],
+		["outside the paragraph's quote", ["> text", "10. item"]],
+	])("still opens a list %s", (_name, head) => {
+		const lines = [...head, ...code];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+		expect(findTdslFenceAtCursor(lines, head.length + 2).status).toBe("found");
+		expect(containerPrefixAt(lines, head.length - 1, 8)).toBe("    ");
 	});
 });
