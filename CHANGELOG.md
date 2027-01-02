@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Editor** — a list inside a nested quote (`> > - item`) no longer applies to the outer quote, so an indented code example there is left alone by formatting, lint fixes and highlighting ([#842](https://github.com/keroway/obsidian-tdsl/issues/842))
 - **Editor** — a number other than `1.` directly after a paragraph is no longer read as the start of a list, so an indented code example below it is left alone by formatting, lint fixes, highlighting and templates ([#841](https://github.com/keroway/obsidian-tdsl/issues/841))
 - **Templates** — a line holding only a full-width or non-breaking space is no longer treated as blank around indented code, so a template can be inserted on it and on an indented line right after it ([#838](https://github.com/keroway/obsidian-tdsl/issues/838))
 - **Editor** — a line holding only a full-width or non-breaking space now ends a `<pre>` block or HTML comment in a list item, so a `~~~tdsl` block after it is found by formatting, lint fixes and highlighting ([#837](https://github.com/keroway/obsidian-tdsl/issues/837))

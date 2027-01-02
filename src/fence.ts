@@ -330,8 +330,14 @@ function enclosingListColumn(
 	depth = 0,
 	opaque?: ReadonlySet<number>,
 ): number {
-	const textAt = (k: number): string =>
-		depth > 0 ? textAfterQuotes(lines[k] ?? "") : (lines[k] ?? "");
+	// Remove only the current depth: a deeper quote keeps its `>`, so a list
+	// inside it is not taken as an item of this quote (#842).
+	const textAt = (k: number): string => {
+		const line = lines[k] ?? "";
+		return depth > 0
+			? textAfterQuotes(line, Math.min(depth, quoteDepth(line)))
+			: line;
+	};
 	// An enclosing item's marker is indented less than `limit`; its content
 	// column is at most `maxColumn`, and never below 2 (`- `).
 	let limit = indent;

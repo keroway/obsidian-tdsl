@@ -3130,3 +3130,28 @@ describe("a marker that cannot interrupt a paragraph opens no item (#841)", () =
 		},
 	);
 });
+
+describe("a list in a deeper quote does not leak into the outer quote (#842)", () => {
+	const code = [">", ">     ~~~tdsl", ">     body", ">     ~~~"];
+
+	it.each([
+		["a list", "> > - item"],
+		["plain text", "> > plain"],
+	])(
+		"reads the outer quote's indented code as code after %s",
+		(_name, head) => {
+			const lines = [head, ...code];
+			expect(listTdslFenceRanges(lines)).toEqual([]);
+			expect(findTdslFenceAtCursor(lines, 3)).toEqual({
+				status: "not-in-block",
+			});
+			expect(containerPrefixAt(lines, 3, 10)).toBe("> ");
+		},
+	);
+
+	it("still opens a list of the same quote", () => {
+		const lines = ["> - item", ...code];
+		expect(listTdslFenceRanges(lines)).toHaveLength(1);
+		expect(findTdslFenceAtCursor(lines, 3).status).toBe("found");
+	});
+});
