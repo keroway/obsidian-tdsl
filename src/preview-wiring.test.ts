@@ -102,6 +102,10 @@ function setup(
 		viewPath?: string | null;
 		section?: { lineStart: number } | null;
 	} = {},
+	renderer: {
+		cache?: SvgLruCache;
+		render?: () => string;
+	} = {},
 ) {
 	const { viewPath = "Note.md", section = { lineStart: 4 } } = editorContext;
 	const { code } = transformSync(
@@ -130,7 +134,7 @@ function setup(
 		resolveRenderOptions,
 		parseRenderDirectives,
 		renderCacheKey,
-		svgRenderCache: new SvgLruCache(),
+		svgRenderCache: renderer.cache ?? new SvgLruCache(),
 		ensureWasm: async () => {},
 		check_source: checkSource,
 		SYNTAX_REFERENCE_URL,
@@ -140,7 +144,10 @@ function setup(
 		lint_source: lintSource,
 		renderSvg: () => {
 			log.renders++;
-			return '<svg xmlns="http://www.w3.org/2000/svg" class="tdsl-root"/>';
+			return (
+				renderer.render?.() ??
+				'<svg xmlns="http://www.w3.org/2000/svg" class="tdsl-root"/>'
+			);
 		},
 		applyRootAccessibility,
 		extractTimelineTitle,
@@ -225,6 +232,48 @@ describe("large diagram guard wiring (#735)", () => {
 		await expect.poll(() => svgIn(container)).not.toBeNull();
 		expect(log.renders).toBe(1);
 		expect(container.querySelector(".tdsl-large-guard")).toBeNull();
+	});
+});
+
+describe("render cache wiring (#847)", () => {
+	const VALID =
+		'<svg xmlns="http://www.w3.org/2000/svg" class="tdsl-root"></svg>';
+	const WARNING = JSON.stringify([
+		{ severity: "warning", line: 3, col: 1, message: "careful" },
+	]);
+
+	it("does not cache an SVG that XML parsing rejects", async () => {
+		const cache = new SvgLruCache();
+		const outputs = ["<svg", VALID];
+		const renderer = { cache, render: () => outputs.shift() as string };
+		const first = setup(SMALL, undefined, undefined, undefined, renderer);
+		await first.preview.onload();
+		expect(first.container.textContent).toContain(
+			"Internal error: renderer returned invalid SVG",
+		);
+
+		const second = setup(SMALL, undefined, undefined, undefined, renderer);
+		await second.preview.onload();
+		expect(second.log.renders).toBe(1);
+		expect(svgIn(second.container)).not.toBeNull();
+	});
+
+	it("reuses a valid SVG and its warnings without recompiling", async () => {
+		const cache = new SvgLruCache();
+		let checks = 0;
+		const check = () => {
+			checks++;
+			return WARNING;
+		};
+		const first = setup(SMALL, undefined, check, undefined, { cache });
+		await first.preview.onload();
+		const second = setup(SMALL, undefined, check, undefined, { cache });
+		await second.preview.onload();
+
+		expect(checks).toBe(1);
+		expect(first.log.renders + second.log.renders).toBe(1);
+		expect(svgIn(second.container)).not.toBeNull();
+		expect(second.container.textContent).toContain("careful");
 	});
 });
 
