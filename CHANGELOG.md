@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Preview** — an SVG that cannot be parsed as XML is no longer cached, so the next render generates it again ([#847](https://github.com/keroway/obsidian-tdsl/issues/847))
 - **Editor** — a quoted `~~~tdsl` block in a list item is found by formatting, lint fixes and highlighting even when the item's paragraph continues on an unindented line ([#843](https://github.com/keroway/obsidian-tdsl/issues/843))
 - **Editor** — a list inside a nested quote (`> > - item`) no longer applies to the outer quote, so an indented code example there is left alone by formatting, lint fixes and highlighting ([#842](https://github.com/keroway/obsidian-tdsl/issues/842))
 - **Editor** — a number other than `1.` directly after a paragraph is no longer read as the start of a list, so an indented code example below it is left alone by formatting, lint fixes, highlighting and templates ([#841](https://github.com/keroway/obsidian-tdsl/issues/841))
