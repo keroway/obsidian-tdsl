@@ -277,6 +277,28 @@ describe("render cache wiring (#847)", () => {
 	});
 });
 
+describe("render directive wrapper wiring (#849)", () => {
+	const wrapperIn = (el: Element) => el.querySelector(".tdsl-preview");
+
+	it("reflects scale: fit and an explicit theme on the wrapper", async () => {
+		const { preview, container } = setup(
+			["//! scale: fit", "//! theme: dark", SMALL].join("\n"),
+		);
+		await preview.onload();
+
+		expect(wrapperIn(container)?.classList.contains("tdsl-fit")).toBe(true);
+		expect(wrapperIn(container)?.getAttribute("data-tdsl-theme")).toBe("dark");
+	});
+
+	it("sets neither with the default settings", async () => {
+		const { preview, container } = setup(SMALL);
+		await preview.onload();
+
+		expect(wrapperIn(container)?.classList.contains("tdsl-fit")).toBe(false);
+		expect(wrapperIn(container)?.hasAttribute("data-tdsl-theme")).toBe(false);
+	});
+});
+
 describe("tooltip cleanup wiring (#366)", () => {
 	it("disposes the item tooltips on unload", async () => {
 		const { preview, log } = setup(SMALL);
