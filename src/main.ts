@@ -178,8 +178,6 @@ class TdslPreview extends MarkdownRenderChild {
 				}
 
 				cached = { svg: renderSvg(this.source, r), diagnostics };
-				// Only validated, successfully rendered SVG is cacheable.
-				svgRenderCache.set(cacheKey, cached);
 			}
 
 			// Parse as SVG/XML — avoids innerHTML and does not execute scripts or event handlers.
@@ -191,6 +189,8 @@ class TdslPreview extends MarkdownRenderChild {
 				]);
 				return;
 			}
+			// Only SVG that also parsed as XML is cacheable (#847).
+			if (!svgRenderCache.get(cacheKey)) svgRenderCache.set(cacheKey, cached);
 			// Attach accessibility attributes before adopting the node into the document.
 			// Using setAttribute / createElementNS avoids innerHTML and keeps the
 			// XSS-safe invariant intact.
