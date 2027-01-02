@@ -395,44 +395,6 @@ function isUnquotedIndentedCode(
 }
 
 /**
- * Whether the `>` opening the line at `index` is code text: indented 4+ columns
- * past any enclosing list item (#704).
- */
-function isQuoteMarkerInCode(
-	lines: readonly string[],
-	index: number,
-	opaque?: ReadonlySet<number>,
-): boolean {
-	const indent = leadingColumns(lines[index] ?? "");
-	if (indent < 4) return false;
-	let limit = indent;
-	// A thematic break ends the items whose content column is past it (#815).
-	let ceiling = Number.POSITIVE_INFINITY;
-	for (let k = index - 1; k >= 0 && limit > 0; k--) {
-		const line = lines[k] ?? "";
-		if (line.trim() === "" || opaque?.has(k)) continue;
-		// `- - -` is a thematic break, not a list item.
-		const isBreak = THEMATIC_BREAK_RE.test(line);
-		if (isBreak) ceiling = Math.min(ceiling, leadingColumns(line));
-		if (leadingColumns(line) >= limit) continue;
-		if (
-			!isBreak &&
-			LIST_MARKER_RE.test(line) &&
-			!opaque?.has(codeLineMark(k))
-		) {
-			const inner = listContentColumn(line) ?? textColumns(line.trimEnd()) + 1;
-			// `- - item`: the outer item may survive a break that ends the inner one.
-			const head = LIST_ITEM_HEAD_RE.exec(line)?.[0];
-			const column =
-				inner <= ceiling || head === undefined ? inner : textColumns(head);
-			if (column <= ceiling) return indent - column >= 4;
-		}
-		limit = leadingColumns(line);
-	}
-	return true;
-}
-
-/**
  * For a quoted line without a list marker, the content column (measured after
  * the `>` markers) of the enclosing quoted list item, or 0 when no item
  * encloses it. The column is the item's body start, not the line's own indent
@@ -522,8 +484,9 @@ function parseOpenFence(
 	if (depth === 0 && isUnquotedIndentedCode(lines, index, opaque)) {
 		return null;
 	}
-	// `    > ~~~`: indented that far, the `>` itself is code text (#704).
-	if (depth > 0 && isQuoteMarkerInCode(lines, index, opaque)) {
+	// `    > ~~~`: indented that far past any enclosing list item, the `>` itself
+	// is code text (#704).
+	if (depth > 0 && isUnquotedIndentedCode(lines, index, opaque)) {
 		return null;
 	}
 	// Inside a blockquote, the container is removed first: the text after the
@@ -853,7 +816,7 @@ function containerQuoteDepth(lines: readonly string[], index: number): number {
 			// Leading `>`: list-aware check of its own indent (#704).
 			if (
 				/^[ \t]*$/.test(line.slice(0, m.index)) &&
-				isQuoteMarkerInCode(lines, index)
+				isUnquotedIndentedCode(lines, index)
 			) {
 				break;
 			}
