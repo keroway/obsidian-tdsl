@@ -3173,6 +3173,11 @@ describe("a quote after a lazy list continuation line (#843)", () => {
 		});
 	});
 
+	it("keeps a quote short of the item's content column as code", () => {
+		const lines = ["1234567. item", "", ...quoted];
+		expect(listTdslFenceRanges(lines)).toEqual([]);
+	});
+
 	it("keeps it as code when the item ended before the unindented line", () => {
 		const lines = ["- item", "", "paragraph", "", ...quoted];
 		expect(listTdslFenceRanges(lines)).toEqual([]);
